@@ -126,6 +126,70 @@ The C<for> paragraph behaves slightly differently from begin/end.  In the case o
 
 =for literate .
 
+=head2 Inline definitions
+
+An inline definition is a code block containing a declared name.  It has the following form:
+
+	C<D<name>=some code>
+
+Notice that the equal sign is not strictly required, but any sequence of leading spaces and a I<single> equal sign, C</\s*=/>, will be removed from the code during tangling.  No other spaces or equal signs will be removed, so the code C<==5> must be written as
+
+	C<D<name>===5>   becomes ==5
+	C<D<name> ===5>  becomes ==5
+	C<D<name>= ==5>  becomes " ==5"
+	C<D<name>==5>    becomes =5
+	C<D<name> ==5>   becomes =5
+
+The existing syntax elements of the form C<*E<lt>...E<gt>> are "Formatting codes" in POD.  The closest existing code that is always silent in POD is the C<XE<lt>...E<gt>> code, which is reserved for indexing operations.  Here the letter 'D' has been chosen to represent "declare name" or "define name".
+
+During a tangle operation, the new formatting code must be accepted:
+
+=for literate Accept inline declarations
+
+	$parser->accept_codes('D');
+
+=for literate .
+
+During document parsing, formatting codes are handled as balanced start/end elements, starting with the 'D' element with no additional attributes:
+
+=for literate Start inline declaration
+
+	if($element eq 'D') {
+		$$self{$cache}{mode}='declare';
+		$self->clearCollection()->initCollection();
+		return;
+	}
+
+=for literate .
+
+The contents of the 'D' element are captured as normal 'text', so the same mechanism that captures begin/end/for text will collect the text of the declaration.
+
+When the declaration closes, it emits a balanced end event.
+
+=for literate +Handle declaration elements
+
+	elsif(($element eq 'D')&&('declare' eq $$self{$cache}{mode})) {
+		my $s=$$self{$cache}{collector}; $s=~s/^\s*\+?//; $s=~s/\s*\n*$//;
+		$self->targetSet($s);
+		$self->initCollection();
+	}
+
+=for literate .
+
+After the name is declared, the code section continues until the code's balanced end event is encountered.
+
+=for literate +Handle declaration elements
+
+	elsif(($element eq 'C')&&('declare' eq $$self{$cache}{mode})) {
+		my $collected=$self->collected();
+		$collected=~s/^\s*=//;
+		$self->sectionAppend($self->target(),$collected);
+		$self->clearCollection();
+		$$self{$cache}{mode}='';
+	}
+
+=for literate .
+
 =head2 Section names
 
 Sections named in C<=begin> and C<=for> tags are limited only by L<perlpod> functionality.  Each name is I<referenced> in code by placing it within commented identifiers as:
@@ -330,6 +394,7 @@ A subclass of L<Pod::Simple> must implement handlers for the start and end of co
 		my ($self,$element,$attribute)=@_;
 		my $target=$$attribute{target}//'';
 		#< Fail for non-data paragraphs >#
+		#< Start inline declaration >#
 		if($target!~/^literate(?::command)?$/) { return }
 		#< Handle a start element >#
 	}
@@ -341,6 +406,7 @@ A subclass of L<Pod::Simple> must implement handlers for the start and end of co
 			#< Handle tangle target  >#
 			#< Handle an end element >#
 		}
+		#< Handle declaration elements >#
 		elsif($element eq 'Document') {
 			#< Tangle the document >#
 		}
@@ -661,6 +727,7 @@ As L<Pod::Literate> extends L<Pod::Simple>, it is straightforward to declare acc
 
 	my $parser=Pod::Literate->new();
 	$parser->accept_targets('literate','literate:command');
+	#< Accept inline declarations >#
 	$parser->expand_verbatim_tabs(0);
 	$parser->parse_from_file(shift(@ARGV));
 
@@ -677,6 +744,7 @@ A more complex C<weave> command may be provided in the future.  At this time, ho
 	#< Perl script header >#
 	my ($title);
 	while(<>) {
+		#< Weave handles inline declarations >#
 		if(0) { 1 }
 		#< Weave ignores target commands >#
 		#< Weave ignores ending commands >#
@@ -701,6 +769,17 @@ If a section name has been declared and a code line is encountered, the title is
 =for literate Weave appends section names
 
 	elsif($title&&/^(\h*)\S/) { print "$1< $title >=\n$_"; undef($title) }
+
+=for literate .
+
+In similar fashion, if a name is declared within a code block, the name is appended inline for the rendered POD:
+
+=for literate Weave handles inline declarations
+
+	while(/\bC<\s*D<([^>]+)>/) {
+		my $name=$1; $name=~s/^\s*//; $name=~s/\s*$//;
+		s/\bC<\s*D<[^>]+>\s*(=\s*)?/C<E<lt> $name E<gt>=/;
+	}
 
 =for literate .
 

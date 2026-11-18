@@ -11,7 +11,7 @@ This specification describes
 
 
 	< Literate Version >=
-	our $VERSION='0.0.4';
+	our $VERSION='0.0.5';
 
 
 =head1 DESCRIPTION
@@ -786,9 +786,9 @@ The C<target=filename> may be called multiple times to specify separate output f
 
 A reference within a line is handled correctly.  C<if(#E<lt> ref E<gt>#)> expands properly if C<ref> is a single line, with no additional spaces.  If ref is a multiline, it's still inserted at that spot, with its inner newlines, but with no terminal newline.
 
-=item todo Inline declaration
+=item done Inline declaration
 
-Support for C<XE<lt>nameE<gt>code> to declare single lines of code within a paragraph.
+Support for C<DE<lt>nameE<gt>code> to declare single lines of code within a paragraph.
 
 =item todo Detect/reject invalid sequences like begin/for, begin/begin, for title/for title
 

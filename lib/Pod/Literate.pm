@@ -1,6 +1,6 @@
 package Pod::Literate;
 use parent 'Pod::Simple';
-our $VERSION='0.0.4';
+our $VERSION='0.0.5';
 use strict;
 use warnings;
 
@@ -237,7 +237,7 @@ Pod::Literate - Literate programming through POD, for general applications or sp
 
 =head1 VERSION
 
-Version 0.0.4
+Version 0.0.5
 
 =head1 SYNOPSIS
 
@@ -261,7 +261,7 @@ I<IMPORTANT>:  This is an early version.  Monitor the version change logs for ad
 
 =item Spacing behaviors
 
-Spacing behaviors of C<=begin> and C<=for> have been fixed/established in 0.0.4!
+Spacing behaviors of C<=begin> and C<=for> were finalized in 0.0.4.
 
 =item Section declaration versus addition
 

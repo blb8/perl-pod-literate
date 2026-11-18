@@ -132,6 +132,7 @@ sub _handle_element_end {
 			$self->sectionAppend($self->target(), $self->collected());
 			$self->clearCollection();
 		}
+		$$self{$cache}{mode}='';
 	}
 	elsif(($element eq 'D')&&('declare' eq $$self{$cache}{mode})) {
 		my $s=$$self{$cache}{collector}; $s=~s/^\s*\+?//; $s=~s/\s*\n*$//;

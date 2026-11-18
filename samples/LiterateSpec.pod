@@ -405,6 +405,7 @@ A subclass of L<Pod::Simple> must implement handlers for the start and end of co
 			my ($mode,$collected)=@{$$self{$cache}}{qw/mode collector/};
 			#< Handle tangle target  >#
 			#< Handle an end element >#
+			$$self{$cache}{mode}='';
 		}
 		#< Handle declaration elements >#
 		elsif($element eq 'Document') {

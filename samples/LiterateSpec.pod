@@ -936,9 +936,12 @@ A more complex C<weave> command may be provided in the future.  At this time, ho
 	#< Perl script header >#
 	my ($title);
 	#< Weave index helpers >#
+	my $ignore;
 	while(<>) {
 		#< Weave handles inline declarations >#
 		if(0) { 1 }
+		elsif($ignore&&/^\s*$/) { $ignore=0 }
+		elsif($ignore)          { 1 }
 		#< Weave expands index commands >#
 		#< Weave ignores other target commands >#
 		#< Weave ignores ending commands >#
@@ -953,8 +956,8 @@ The section names are gathered either from C<begin> or C<for> commands to be add
 
 =for literate Weave captures section names
 
-	elsif(/^=begin\h+literate\h+\+?(\H.*?)\h*$/) { $title=$1 }
-	elsif(/^=for\h+literate\h+\+?(\H.*?)\h*$/)   { $title=$1 }
+	elsif(/^=begin\h+literate\h+\+?(\H.*?)\h*$/) { $title=$1; $ignore=1 }
+	elsif(/^=for\h+literate\h+\+?(\H.*?)\h*$/)   { $title=$1; $ignore=1 }
 
 =for literate .
 
@@ -981,8 +984,8 @@ Any target commands can be removed.
 
 =for literate Weave ignores other target commands
 
-	elsif(/^=for +literate:command +target=/)  { 1 }
-	elsif(/^=for +literate +target:/)          { 1 } # deprecated
+	elsif(/^=for +literate:command +target=/)  { $ignore=1 }
+	elsif(/^=for +literate +target:/)          { $ignore=1 } # deprecated
 
 =for literate .
 
@@ -990,8 +993,8 @@ The ending indicates can both be removed, since the end of the associated code s
 
 =for literate Weave ignores ending commands
 
-	elsif(/^=end\h+literate/)                   { undef($title) }
-	elsif(/^=for\h+literate\h+\.\h*$/)          { undef($title) }
+	elsif(/^=end\h+literate/)                   { undef($title); $ignore=1 }
+	elsif(/^=for\h+literate\h+\.\h*$/)          { undef($title); $ignore=1 }
 
 =for literate .
 

@@ -28,6 +28,9 @@ sub new {
 		#
 		dep      =>{},    # used during tangling to compute dependencies
 	};
+	$self->accept_targets('literate','literate:command');
+	$self->expand_verbatim_tabs(0);
+	$self->accept_codes('D');
 	return $self;
 }
 

@@ -7,9 +7,6 @@ use Pod::Literate;
 sub tangle {
 	my ($fn,%opt)=@_;
 	my $parser=Pod::Literate->new(noindex=>!$opt{indexing});
-	$parser->accept_targets('literate','literate:command');
-	$parser->accept_codes('D');
-	$parser->expand_verbatim_tabs(0);
 	$parser->parse_from_file($fn);
 }
 

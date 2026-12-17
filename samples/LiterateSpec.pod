@@ -146,7 +146,7 @@ During a tangle operation, the new formatting code must be accepted:
 
 =for literate Accept inline declarations
 
-	$parser->accept_codes('D');
+	$self->accept_codes('D');
 
 =for literate .
 
@@ -692,6 +692,9 @@ Each instance of a C<Pod::Literate> is a L<Pod::Simple> object with the addition
 		my ($class,%opt)=@_;
 		my $self=$class->SUPER::new();
 		#< Initialize the cache >#
+		$self->accept_targets('literate','literate:command');
+		$self->expand_verbatim_tabs(0);
+		#< Accept inline declarations >#
 		return $self;
 	}
 
@@ -931,9 +934,6 @@ As L<Pod::Literate> extends L<Pod::Simple>, it is straightforward to declare acc
 =for literate Tangle from file
 
 	my $parser=Pod::Literate->new(noindex=>!$opt{indexing});
-	$parser->accept_targets('literate','literate:command');
-	#< Accept inline declarations >#
-	$parser->expand_verbatim_tabs(0);
 	$parser->parse_from_file($fn);
 
 =for literate .

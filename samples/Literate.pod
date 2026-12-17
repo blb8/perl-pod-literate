@@ -728,18 +728,62 @@ A straightforward script provides for parsing files containing C<literate> forma
 	< podtangle.pl >=
 	#< Perl script header >#
 	use Pod::Literate;
-	my $indexing=1;
-	if($ARGV[0]&&($ARGV[0] eq '--noindex')) { $indexing=0; shift(@ARGV) }
-	#< Tangle from file >#
+	#< Tangle file reader >#
+	#< Tangle options processing >#
+	foreach my $fn (@{$opt{files}}) { tangle($fn,%opt) }
+	__END__
+	#< Tangle POD >#
+
+Each individual file is processed separately.
+
+	< Tangle file reader >=
+	sub tangle {
+		my ($fn,%opt)=@_;
+		#< Tangle from file >#
+	}
 
 As L<Pod::Literate> extends L<Pod::Simple>, it is straightforward to declare acceptable format names and pass to the existing file parser.
 
 	< Tangle from file >=
-	my $parser=Pod::Literate->new(noindex=>!$indexing);
+	my $parser=Pod::Literate->new(noindex=>!$opt{indexing});
 	$parser->accept_targets('literate','literate:command');
 	#< Accept inline declarations >#
 	$parser->expand_verbatim_tabs(0);
-	$parser->parse_from_file(shift(@ARGV));
+	$parser->parse_from_file($fn);
+
+=head3 Tangle script runtime
+
+Tangle provides basic functionality for one or more files
+
+	< Tangle POD >=
+	=pod
+
+	=head1 NAME
+
+	podtangle.pl - Tangle a Pod::Literate document to its targets
+
+	=head1 SYNOPSIS
+
+	  podtangle.pl [--help] [--no-index] <file...>
+
+	  options:
+	    --index:  generate the index file (default true)
+
+	=cut
+
+Tangle uses L<Getopt::Long> to process options and one or more filename inputs.
+
+	< Tangle options processing >=
+	my %opt=(
+		#< Perl script common options >#
+		'indexing'=>1,
+	);
+	#< Perl scripts load filenames >#
+	GetOptions(
+		#< Perl script common getopt >#
+		'index!'=>\$opt{indexing},
+	);
+	#< Perl scripts provide help >#
 
 =head2 Weave
 
@@ -747,21 +791,39 @@ A more complex C<weave> command may be provided in the future.  At this time, ho
 
 	< podweave.pl >=
 	#< Perl script header >#
-	my ($title);
+	my ($title,%seen);
 	#< Weave index helpers >#
-	my $ignore;
-	while(<>) {
-		#< Weave handles inline declarations >#
-		if(0) { 1 }
-		elsif($ignore&&/^\s*$/) { $ignore=0 }
-		elsif($ignore)          { 1 }
-		#< Weave expands index commands >#
-		#< Weave ignores other target commands >#
-		#< Weave ignores ending commands >#
-		#< Weave captures section names >#
-		#< Weave appends section names >#
-		else { print }
+	#< Weave file reader >#
+	#< Weave options processing >#
+	foreach my $fn (@{$opt{files}}) { weave($fn) }
+	__END__
+	#< Weave POD >#
+
+Each individual file is processed linewise.
+
+	< Weave file reader >=
+	sub weave {
+		my ($fn)=@_;
+		if($seen{$fn}) { die "Circular dependency:  $fn" }
+		$seen{$fn}=1;
+		open(my $fh,'<',$fn) or die "open:  $!";
+		my $ignore;
+		while(<$fh>) {
+			#< Weave handles inline declarations >#
+			if(0) { 1 }
+			elsif($ignore&&/^\s*$/) { $ignore=0 }
+			elsif($ignore)          { 1 }
+			#< Weave expands index commands >#
+			#< Weave ignores other target commands >#
+			#< Weave ignores ending commands >#
+			#< Weave captures section names >#
+			#< Weave appends section names >#
+			else { print }
+		}
+		close($fh);
 	}
+
+=head3 Weave literate commands
 
 The section names are gathered either from C<begin> or C<for> commands to be added to the code in the following data paragraph.
 
@@ -799,9 +861,38 @@ To load indexes, dispatch to the appropriate helper.
 	< Weave expands index commands >=
 	elsif(/^=for +literate:command section (\w+)/) {
 		my $cmd=$1;
-		if   ($cmd eq 'names') { print indexNames($ARGV) }
-		elsif($cmd eq 'usage') { print indexUsage($ARGV) }
+		if   ($cmd eq 'names') { print indexNames($fn) }
+		elsif($cmd eq 'usage') { print indexUsage($fn) }
 	}
+
+=head3 Weave script runtime
+
+Weave provides basic functionality for one or more files
+
+	< Weave POD >=
+	=pod
+
+	=head1 NAME
+
+	podweave.pl - Weave a Pod::Literate document into plain POD
+
+	=head1 SYNOPSIS
+
+	  podweave.pl [--help] <file...>
+
+	=cut
+
+Weave uses L<Getopt::Long> to process options and one or more filename inputs.
+
+	< Weave options processing >=
+	my %opt=(
+		#< Perl script common options >#
+	);
+	#< Perl scripts load filenames >#
+	GetOptions(
+		#< Perl script common getopt >#
+	);
+	#< Perl scripts provide help >#
 
 =head2 Common functionality
 
@@ -811,6 +902,42 @@ Basic Perl scripts all start the same way
 	#!/usr/bin/perl
 	use strict;
 	use warnings;
+	use Getopt::Long;
+	use Pod::Usage;
+
+The following options are common amongst both tangle and weave scripts.
+
+	< Perl script common options >=
+	help   =>undef,
+	verbose=>undef,
+	files  =>[],
+
+And those options are loaded by C<GetOptions> as:
+
+	< Perl script common getopt >=
+	'h|help'   =>\$opt{help},
+	'v|verbose'=>\$opt{verbose},
+	'files=s'  =>\@{$opt{files}},
+
+Verbose options are not currently passed/used, but the help facility is standard:
+
+	< Perl scripts provide help >=
+	if($opt{help}) { pod2usage(-verbose=>2,-exitval=>2) }
+
+One or more filenames is loaded into the options array during options processing via:
+
+	< Perl scripts load filenames >=
+	sub forFile {
+		my ($fn)=@_;
+		if(!-e $fn) { die "File does not exist:  $fn" }
+		if(!-r $fn) { die "File is not readable:  $fn" }
+		push @{$opt{files}},$fn;
+	}
+
+The helper is called from the Getopt argument callback:
+
+	< Perl script common getopt >=
+	'<>'       =>\&forFile,
 
 =head1 TODO
 
@@ -946,7 +1073,15 @@ Support C<#E<lt> Name.* E<gt>#> to select all matching names, alphabetical order
 
 =item "POD Handlers":  L<7.1 MODULE (542) POD Methods (568)|/"POD Methods">
 
-=item "Perl script header":  L<8.3 SCRIPTS (898) Common functionality (1013)|/"Common functionality">
+=item "Perl script common getopt":  L<8.3 SCRIPTS (898) Common functionality (1122)|/"Common functionality">
+
+=item "Perl script common options":  L<8.3 SCRIPTS (898) Common functionality (1122)|/"Common functionality">
+
+=item "Perl script header":  L<8.3 SCRIPTS (898) Common functionality (1122)|/"Common functionality">
+
+=item "Perl scripts load filenames":  L<8.3 SCRIPTS (898) Common functionality (1122)|/"Common functionality">
+
+=item "Perl scripts provide help":  L<8.3 SCRIPTS (898) Common functionality (1122)|/"Common functionality">
 
 =item "Populate the dependency tree":  L<6.1 TANGLE (388) Preparing the sections (447)|/"Preparing the sections">
 
@@ -970,9 +1105,15 @@ Support C<#E<lt> Name.* E<gt>#> to select all matching names, alphabetical order
 
 =item "Tangle Operation":  L<6 TANGLE (388)|/"TANGLE">
 
+=item "Tangle POD":  L<8.1.1 SCRIPTS (898) Tangle (900) Tangle script runtime (941)|/"Tangle script runtime">
+
 =item "Tangle a single section":  L<6 TANGLE (388)|/"TANGLE">
 
+=item "Tangle file reader":  L<8.1 SCRIPTS (898) Tangle (900)|/"Tangle">
+
 =item "Tangle from file":  L<8.1 SCRIPTS (898) Tangle (900)|/"Tangle">
+
+=item "Tangle options processing":  L<8.1.1 SCRIPTS (898) Tangle (900) Tangle script runtime (941)|/"Tangle script runtime">
 
 =item "Tangle the document":  L<6 TANGLE (388)|/"TANGLE">
 
@@ -980,21 +1121,27 @@ Support C<#E<lt> Name.* E<gt>#> to select all matching names, alphabetical order
 
 =item "Topologic sort for sections":  L<6.1 TANGLE (388) Preparing the sections (447)|/"Preparing the sections">
 
-=item "Weave appends section names":  L<8.2 SCRIPTS (898) Weave (928)|/"Weave">
+=item "Weave POD":  L<8.2.2 SCRIPTS (898) Weave (981) Weave script runtime (1087)|/"Weave script runtime">
 
-=item "Weave captures section names":  L<8.2 SCRIPTS (898) Weave (928)|/"Weave">
+=item "Weave appends section names":  L<8.2.1 SCRIPTS (898) Weave (981) Weave literate commands (1027)|/"Weave literate commands">
 
-=item "Weave expands index commands":  L<8.2 SCRIPTS (898) Weave (928)|/"Weave">
+=item "Weave captures section names":  L<8.2.1 SCRIPTS (898) Weave (981) Weave literate commands (1027)|/"Weave literate commands">
 
-=item "Weave handles inline declarations":  L<8.2 SCRIPTS (898) Weave (928)|/"Weave">
+=item "Weave expands index commands":  L<8.2.1 SCRIPTS (898) Weave (981) Weave literate commands (1027)|/"Weave literate commands">
 
-=item "Weave ignores ending commands":  L<8.2 SCRIPTS (898) Weave (928)|/"Weave">
+=item "Weave file reader":  L<8.2 SCRIPTS (898) Weave (981)|/"Weave">
 
-=item "Weave ignores other target commands":  L<8.2 SCRIPTS (898) Weave (928)|/"Weave">
+=item "Weave handles inline declarations":  L<8.2.1 SCRIPTS (898) Weave (981) Weave literate commands (1027)|/"Weave literate commands">
+
+=item "Weave ignores ending commands":  L<8.2.1 SCRIPTS (898) Weave (981) Weave literate commands (1027)|/"Weave literate commands">
+
+=item "Weave ignores other target commands":  L<8.2.1 SCRIPTS (898) Weave (981) Weave literate commands (1027)|/"Weave literate commands">
 
 =item "Weave index helpers":  L<5.1 ADDITIONAL FEATURES (209) Indexing (213)|/"Indexing">
 
 =item "Weave loads the index":  L<5.1 ADDITIONAL FEATURES (209) Indexing (213)|/"Indexing">
+
+=item "Weave options processing":  L<8.2.2 SCRIPTS (898) Weave (981) Weave script runtime (1087)|/"Weave script runtime">
 
 =item "Write the index file":  L<5.1 ADDITIONAL FEATURES (209) Indexing (213)|/"Indexing">
 
@@ -1002,7 +1149,7 @@ Support C<#E<lt> Name.* E<gt>#> to select all matching names, alphabetical order
 
 =item "podtangle.pl":  L<8.1 SCRIPTS (898) Tangle (900)|/"Tangle">
 
-=item "podweave.pl":  L<8.2 SCRIPTS (898) Weave (928)|/"Weave">
+=item "podweave.pl":  L<8.2 SCRIPTS (898) Weave (981)|/"Weave">
 
 =back
 
@@ -1074,7 +1221,15 @@ Support C<#E<lt> Name.* E<gt>#> to select all matching names, alphabetical order
 
 =item "POD Handlers":  Literate.pm
 
+=item "Perl script common getopt":  Tangle options processing; Weave options processing
+
+=item "Perl script common options":  Tangle options processing; Weave options processing
+
 =item "Perl script header":  podtangle.pl; podweave.pl
+
+=item "Perl scripts load filenames":  Tangle options processing; Weave options processing
+
+=item "Perl scripts provide help":  Tangle options processing; Weave options processing
 
 =item "Populate the dependency tree":  A method to validate the sections
 
@@ -1098,9 +1253,15 @@ Support C<#E<lt> Name.* E<gt>#> to select all matching names, alphabetical order
 
 =item "Tangle Operation":  Tangle Methods
 
+=item "Tangle POD":  podtangle.pl
+
 =item "Tangle a single section":  Tangle Methods
 
-=item "Tangle from file":  podtangle.pl
+=item "Tangle file reader":  podtangle.pl
+
+=item "Tangle from file":  Tangle file reader
+
+=item "Tangle options processing":  podtangle.pl
 
 =item "Tangle the document":  POD Handlers
 
@@ -1108,21 +1269,27 @@ Support C<#E<lt> Name.* E<gt>#> to select all matching names, alphabetical order
 
 =item "Topologic sort for sections":  Tangle Operation
 
-=item "Weave appends section names":  podweave.pl
+=item "Weave POD":  podweave.pl
 
-=item "Weave captures section names":  podweave.pl
+=item "Weave appends section names":  Weave file reader
 
-=item "Weave expands index commands":  podweave.pl
+=item "Weave captures section names":  Weave file reader
 
-=item "Weave handles inline declarations":  podweave.pl
+=item "Weave expands index commands":  Weave file reader
 
-=item "Weave ignores ending commands":  podweave.pl
+=item "Weave file reader":  podweave.pl
 
-=item "Weave ignores other target commands":  podweave.pl
+=item "Weave handles inline declarations":  Weave file reader
+
+=item "Weave ignores ending commands":  Weave file reader
+
+=item "Weave ignores other target commands":  Weave file reader
 
 =item "Weave index helpers":  podweave.pl
 
 =item "Weave loads the index":  Weave index helpers
+
+=item "Weave options processing":  podweave.pl
 
 =item "Write the index file":  Tangle Operation
 

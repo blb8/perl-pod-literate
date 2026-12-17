@@ -907,9 +907,22 @@ A straightforward script provides for parsing files containing C<literate> forma
 
 	#< Perl script header >#
 	use Pod::Literate;
-	my $indexing=1;
-	if($ARGV[0]&&($ARGV[0] eq '--noindex')) { $indexing=0; shift(@ARGV) }
-	#< Tangle from file >#
+	#< Tangle file reader >#
+	#< Tangle options processing >#
+	foreach my $fn (@{$opt{files}}) { tangle($fn,%opt) }
+	__END__
+	#< Tangle POD >#
+
+=end literate
+
+Each individual file is processed separately.
+
+=begin literate Tangle file reader
+
+	sub tangle {
+		my ($fn,%opt)=@_;
+		#< Tangle from file >#
+	}
 
 =end literate
 
@@ -917,13 +930,53 @@ As L<Pod::Literate> extends L<Pod::Simple>, it is straightforward to declare acc
 
 =for literate Tangle from file
 
-	my $parser=Pod::Literate->new(noindex=>!$indexing);
+	my $parser=Pod::Literate->new(noindex=>!$opt{indexing});
 	$parser->accept_targets('literate','literate:command');
 	#< Accept inline declarations >#
 	$parser->expand_verbatim_tabs(0);
-	$parser->parse_from_file(shift(@ARGV));
+	$parser->parse_from_file($fn);
 
 =for literate .
+
+=head3 Tangle script runtime
+
+Tangle provides basic functionality for one or more files
+
+=begin literate Tangle POD
+
+	=pod
+
+	=head1 NAME
+
+	podtangle.pl - Tangle a Pod::Literate document to its targets
+
+	=head1 SYNOPSIS
+
+	  podtangle.pl [--help] [--no-index] <file...>
+
+	  options:
+	    --index:  generate the index file (default true)
+
+	=cut
+
+=end literate
+
+Tangle uses L<Getopt::Long> to process options and one or more filename inputs.
+
+=begin literate Tangle options processing
+
+	my %opt=(
+		#< Perl script common options >#
+		'indexing'=>1,
+	);
+	#< Perl scripts load filenames >#
+	GetOptions(
+		#< Perl script common getopt >#
+		'index!'=>\$opt{indexing},
+	);
+	#< Perl scripts provide help >#
+
+=end literate
 
 =head2 Weave
 
@@ -934,23 +987,44 @@ A more complex C<weave> command may be provided in the future.  At this time, ho
 =begin literate podweave.pl
 
 	#< Perl script header >#
-	my ($title);
+	my ($title,%seen);
 	#< Weave index helpers >#
-	my $ignore;
-	while(<>) {
-		#< Weave handles inline declarations >#
-		if(0) { 1 }
-		elsif($ignore&&/^\s*$/) { $ignore=0 }
-		elsif($ignore)          { 1 }
-		#< Weave expands index commands >#
-		#< Weave ignores other target commands >#
-		#< Weave ignores ending commands >#
-		#< Weave captures section names >#
-		#< Weave appends section names >#
-		else { print }
+	#< Weave file reader >#
+	#< Weave options processing >#
+	foreach my $fn (@{$opt{files}}) { weave($fn) }
+	__END__
+	#< Weave POD >#
+
+=end literate
+
+Each individual file is processed linewise.
+
+=begin literate Weave file reader
+
+	sub weave {
+		my ($fn)=@_;
+		if($seen{$fn}) { die "Circular dependency:  $fn" }
+		$seen{$fn}=1;
+		open(my $fh,'<',$fn) or die "open:  $!";
+		my $ignore;
+		while(<$fh>) {
+			#< Weave handles inline declarations >#
+			if(0) { 1 }
+			elsif($ignore&&/^\s*$/) { $ignore=0 }
+			elsif($ignore)          { 1 }
+			#< Weave expands index commands >#
+			#< Weave ignores other target commands >#
+			#< Weave ignores ending commands >#
+			#< Weave captures section names >#
+			#< Weave appends section names >#
+			else { print }
+		}
+		close($fh);
 	}
 
 =end literate
+
+=head3 Weave literate commands
 
 The section names are gathered either from C<begin> or C<for> commands to be added to the code in the following data paragraph.
 
@@ -1004,11 +1078,46 @@ To load indexes, dispatch to the appropriate helper.
 
 	elsif(/^=for +literate:command section (\w+)/) {
 		my $cmd=$1;
-		if   ($cmd eq 'names') { print indexNames($ARGV) }
-		elsif($cmd eq 'usage') { print indexUsage($ARGV) }
+		if   ($cmd eq 'names') { print indexNames($fn) }
+		elsif($cmd eq 'usage') { print indexUsage($fn) }
 	}
 
 =for literate .
+
+=head3 Weave script runtime
+
+Weave provides basic functionality for one or more files
+
+=begin literate Weave POD
+
+	=pod
+
+	=head1 NAME
+
+	podweave.pl - Weave a Pod::Literate document into plain POD
+
+	=head1 SYNOPSIS
+
+	  podweave.pl [--help] <file...>
+
+	=cut
+
+=end literate
+
+Weave uses L<Getopt::Long> to process options and one or more filename inputs.
+
+=begin literate Weave options processing
+
+	my %opt=(
+		#< Perl script common options >#
+	);
+	#< Perl scripts load filenames >#
+	GetOptions(
+		#< Perl script common getopt >#
+	);
+	#< Perl scripts provide help >#
+
+=end literate
 
 =head2 Common functionality
 
@@ -1019,6 +1128,57 @@ Basic Perl scripts all start the same way
 	#!/usr/bin/perl
 	use strict;
 	use warnings;
+	use Getopt::Long;
+	use Pod::Usage;
+
+=for literate .
+
+The following options are common amongst both tangle and weave scripts.
+
+=for literate Perl script common options
+
+	help   =>undef,
+	verbose=>undef,
+	files  =>[],
+
+=for literate .
+
+And those options are loaded by C<GetOptions> as:
+
+=for literate Perl script common getopt
+
+	'h|help'   =>\$opt{help},
+	'v|verbose'=>\$opt{verbose},
+	'files=s'  =>\@{$opt{files}},
+
+=for literate .
+
+Verbose options are not currently passed/used, but the help facility is standard:
+
+=for literate Perl scripts provide help
+
+	if($opt{help}) { pod2usage(-verbose=>2,-exitval=>2) }
+
+=for literate .
+
+One or more filenames is loaded into the options array during options processing via:
+
+=begin literate Perl scripts load filenames
+
+	sub forFile {
+		my ($fn)=@_;
+		if(!-e $fn) { die "File does not exist:  $fn" }
+		if(!-r $fn) { die "File is not readable:  $fn" }
+		push @{$opt{files}},$fn;
+	}
+
+=end literate
+
+The helper is called from the Getopt argument callback:
+
+=for literate Perl script common getopt
+
+	'<>'       =>\&forFile,
 
 =for literate .
 

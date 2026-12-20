@@ -22,6 +22,7 @@ sub new {
 		collector=>undef, # defined and destroyed while scanning
 		#
 		buildidx =>!($opt{noindex}//0), # set by tangle
+		idxoff   =>$opt{idxoff}//0,     # line number offset
 		idxidx   =>[],    # tracks the current heading count in the pod
 		idxloc   =>[],    # tracks the current section in the pod
 		index    =>{},    # holds all locations that define or use named sections
@@ -102,7 +103,7 @@ sub trackLocation {
 		splice(@{$$self{$cache}{idxidx}},1+$n);
 		splice(@{$$self{$cache}{idxloc}},1+$n);
 		$$self{$cache}{idxidx}[$n]++;
-		$$self{$cache}{idxloc}[$n]=$line//0;
+		$$self{$cache}{idxloc}[$n]=($line//0)+$$self{$cache}{idxoff};
 	}
 	elsif($header) {
 		$header=~s/\n$//;

@@ -181,6 +181,7 @@ TODO:  There is currently no mechanism to enable/disable indexing.
 
 	< Enable the index >=
 	buildidx =>!($opt{noindex}//0), # set by tangle
+	idxoff   =>$opt{idxoff}//0,     # line number offset
 	idxidx   =>[],    # tracks the current heading count in the pod
 	idxloc   =>[],    # tracks the current section in the pod
 	index    =>{},    # holds all locations that define or use named sections
@@ -219,7 +220,7 @@ The C<idxloc> array tracks the current full path in the document, and C<idxidx> 
 			splice(@{$$self{$cache}{idxidx}},1+$n);
 			splice(@{$$self{$cache}{idxloc}},1+$n);
 			$$self{$cache}{idxidx}[$n]++;
-			$$self{$cache}{idxloc}[$n]=$line//0;
+			$$self{$cache}{idxloc}[$n]=($line//0)+$$self{$cache}{idxoff};
 		}
 		elsif($header) {
 			$header=~s/\n$//;
@@ -1007,53 +1008,53 @@ Support C<#E<lt> Name.* E<gt>#> to select all matching names, alphabetical order
 
 =over
 
-=item "A method to append to sections":  L<7.2.2 MODULE (542) Accessors and Setters (703) Sections (777)|/"Sections">
+=item "A method to append to sections":  L<7.2.2 MODULE (543) Accessors and Setters (704) Sections (778)|/"Sections">
 
-=item "A method to clear collection":  L<7.2.3 MODULE (542) Accessors and Setters (703) Text collection (826)|/"Text collection">
+=item "A method to clear collection":  L<7.2.3 MODULE (543) Accessors and Setters (704) Text collection (827)|/"Text collection">
 
-=item "A method to format collected text":  L<7.2.3 MODULE (542) Accessors and Setters (703) Text collection (826)|/"Text collection">
+=item "A method to format collected text":  L<7.2.3 MODULE (543) Accessors and Setters (704) Text collection (827)|/"Text collection">
 
-=item "A method to get the target":  L<7.2.1 MODULE (542) Accessors and Setters (703) Targets (751)|/"Targets">
+=item "A method to get the target":  L<7.2.1 MODULE (543) Accessors and Setters (704) Targets (752)|/"Targets">
 
-=item "A method to indent code":  L<7.2.4 MODULE (542) Accessors and Setters (703) Formatters (863)|/"Formatters">
+=item "A method to indent code":  L<7.2.4 MODULE (543) Accessors and Setters (704) Formatters (864)|/"Formatters">
 
-=item "A method to initialize collection":  L<7.2.3 MODULE (542) Accessors and Setters (703) Text collection (826)|/"Text collection">
+=item "A method to initialize collection":  L<7.2.3 MODULE (543) Accessors and Setters (704) Text collection (827)|/"Text collection">
 
-=item "A method to remove leading indents":  L<7.2.4 MODULE (542) Accessors and Setters (703) Formatters (863)|/"Formatters">
+=item "A method to remove leading indents":  L<7.2.4 MODULE (543) Accessors and Setters (704) Formatters (864)|/"Formatters">
 
-=item "A method to retrieve sections":  L<7.2.2 MODULE (542) Accessors and Setters (703) Sections (777)|/"Sections">
+=item "A method to retrieve sections":  L<7.2.2 MODULE (543) Accessors and Setters (704) Sections (778)|/"Sections">
 
-=item "A method to set the target":  L<7.2.1 MODULE (542) Accessors and Setters (703) Targets (751)|/"Targets">
+=item "A method to set the target":  L<7.2.1 MODULE (543) Accessors and Setters (704) Targets (752)|/"Targets">
 
 =item "A method to store index information":  L<5.1 ADDITIONAL FEATURES (209) Indexing (213)|/"Indexing">
 
 =item "A method to update the tracked location":  L<5.1 ADDITIONAL FEATURES (209) Indexing (213)|/"Indexing">
 
-=item "A method to validate the sections":  L<6.1 TANGLE (388) Preparing the sections (447)|/"Preparing the sections">
+=item "A method to validate the sections":  L<6.1 TANGLE (389) Preparing the sections (448)|/"Preparing the sections">
 
-=item "A regular expression for a specific section":  L<7.2.2 MODULE (542) Accessors and Setters (703) Sections (777)|/"Sections">
+=item "A regular expression for a specific section":  L<7.2.2 MODULE (543) Accessors and Setters (704) Sections (778)|/"Sections">
 
 =item "Accept inline declarations":  L<4.3 FORMAT FEATURES (55) Inline definitions (129)|/"Inline definitions">
 
-=item "Accessors and Setters":  L<7.2 MODULE (542) Accessors and Setters (703)|/"Accessors and Setters">
+=item "Accessors and Setters":  L<7.2 MODULE (543) Accessors and Setters (704)|/"Accessors and Setters">
 
-=item "Compute the dependency closure":  L<6.1 TANGLE (388) Preparing the sections (447)|/"Preparing the sections">
+=item "Compute the dependency closure":  L<6.1 TANGLE (389) Preparing the sections (448)|/"Preparing the sections">
 
 =item "Conclude for section":  L<4.2 FORMAT FEATURES (55) for (101)|/"for">
 
-=item "Constructor":  L<7.1.5 MODULE (542) POD Methods (568) Instance construction (685)|/"Instance construction">
+=item "Constructor":  L<7.1.5 MODULE (543) POD Methods (569) Instance construction (686)|/"Instance construction">
 
 =item "Enable the index":  L<5.1 ADDITIONAL FEATURES (209) Indexing (213)|/"Indexing">
 
-=item "Fail for non-data paragraphs":  L<7.1.4 MODULE (542) POD Methods (568) Data paragraphs (675)|/"Data paragraphs">
+=item "Fail for non-data paragraphs":  L<7.1.4 MODULE (543) POD Methods (569) Data paragraphs (676)|/"Data paragraphs">
 
-=item "Finding all section references":  L<7.2.2 MODULE (542) Accessors and Setters (703) Sections (777)|/"Sections">
+=item "Finding all section references":  L<7.2.2 MODULE (543) Accessors and Setters (704) Sections (778)|/"Sections">
 
-=item "Handle a start element":  L<7.1.1 MODULE (542) POD Methods (568) For elements (607)|/"For elements">; L<7.1.2 MODULE (542) POD Methods (568) BeginE<sol>End elements (641)|/"Begin/End elements">
+=item "Handle a start element":  L<7.1.1 MODULE (543) POD Methods (569) For elements (608)|/"For elements">; L<7.1.2 MODULE (543) POD Methods (569) BeginE<sol>End elements (642)|/"Begin/End elements">
 
-=item "Handle a text element":  L<7.1.3 MODULE (542) POD Methods (568) Text collection (665)|/"Text collection">
+=item "Handle a text element":  L<7.1.3 MODULE (543) POD Methods (569) Text collection (666)|/"Text collection">
 
-=item "Handle an end element":  L<7.1.1 MODULE (542) POD Methods (568) For elements (607)|/"For elements">; L<7.1.2 MODULE (542) POD Methods (568) BeginE<sol>End elements (641)|/"Begin/End elements">
+=item "Handle an end element":  L<7.1.1 MODULE (543) POD Methods (569) For elements (608)|/"For elements">; L<7.1.2 MODULE (543) POD Methods (569) BeginE<sol>End elements (642)|/"Begin/End elements">
 
 =item "Handle declaration elements":  L<4.3 FORMAT FEATURES (55) Inline definitions (129)|/"Inline definitions">
 
@@ -1061,29 +1062,29 @@ Support C<#E<lt> Name.* E<gt>#> to select all matching names, alphabetical order
 
 =item "Handle index commands":  L<5.1 ADDITIONAL FEATURES (209) Indexing (213)|/"Indexing">
 
-=item "Handle tangle target":  L<6.2 TANGLE (388) Building the output file (511)|/"Building the output file">
+=item "Handle tangle target":  L<6.2 TANGLE (389) Building the output file (512)|/"Building the output file">
 
-=item "Initialize the cache":  L<7.2 MODULE (542) Accessors and Setters (703)|/"Accessors and Setters">
+=item "Initialize the cache":  L<7.2 MODULE (543) Accessors and Setters (704)|/"Accessors and Setters">
 
 =item "Literate Version":  L<2 VERSION (9)|/"VERSION">
 
-=item "Literate.pm":  L<7 MODULE (542)|/"MODULE">
+=item "Literate.pm":  L<7 MODULE (543)|/"MODULE">
 
-=item "Name the cache":  L<7.2 MODULE (542) Accessors and Setters (703)|/"Accessors and Setters">
+=item "Name the cache":  L<7.2 MODULE (543) Accessors and Setters (704)|/"Accessors and Setters">
 
-=item "POD Handlers":  L<7.1 MODULE (542) POD Methods (568)|/"POD Methods">
+=item "POD Handlers":  L<7.1 MODULE (543) POD Methods (569)|/"POD Methods">
 
-=item "Perl script common getopt":  L<8.3 SCRIPTS (901) Common functionality (1122)|/"Common functionality">
+=item "Perl script common getopt":  L<8.3 SCRIPTS (902) Common functionality (1123)|/"Common functionality">
 
-=item "Perl script common options":  L<8.3 SCRIPTS (901) Common functionality (1122)|/"Common functionality">
+=item "Perl script common options":  L<8.3 SCRIPTS (902) Common functionality (1123)|/"Common functionality">
 
-=item "Perl script header":  L<8.3 SCRIPTS (901) Common functionality (1122)|/"Common functionality">
+=item "Perl script header":  L<8.3 SCRIPTS (902) Common functionality (1123)|/"Common functionality">
 
-=item "Perl scripts load filenames":  L<8.3 SCRIPTS (901) Common functionality (1122)|/"Common functionality">
+=item "Perl scripts load filenames":  L<8.3 SCRIPTS (902) Common functionality (1123)|/"Common functionality">
 
-=item "Perl scripts provide help":  L<8.3 SCRIPTS (901) Common functionality (1122)|/"Common functionality">
+=item "Perl scripts provide help":  L<8.3 SCRIPTS (902) Common functionality (1123)|/"Common functionality">
 
-=item "Populate the dependency tree":  L<6.1 TANGLE (388) Preparing the sections (447)|/"Preparing the sections">
+=item "Populate the dependency tree":  L<6.1 TANGLE (389) Preparing the sections (448)|/"Preparing the sections">
 
 =item "Populate the target":  L<4.1 FORMAT FEATURES (55) begin and end (66)|/"begin and end">
 
@@ -1101,55 +1102,55 @@ Support C<#E<lt> Name.* E<gt>#> to select all matching names, alphabetical order
 
 =item "Store reference index information":  L<5.1 ADDITIONAL FEATURES (209) Indexing (213)|/"Indexing">
 
-=item "Tangle Methods":  L<6 TANGLE (388)|/"TANGLE">
+=item "Tangle Methods":  L<6 TANGLE (389)|/"TANGLE">
 
-=item "Tangle Operation":  L<6 TANGLE (388)|/"TANGLE">
+=item "Tangle Operation":  L<6 TANGLE (389)|/"TANGLE">
 
-=item "Tangle POD":  L<8.1.1 SCRIPTS (901) Tangle (903) Tangle script runtime (941)|/"Tangle script runtime">
+=item "Tangle POD":  L<8.1.1 SCRIPTS (902) Tangle (904) Tangle script runtime (942)|/"Tangle script runtime">
 
-=item "Tangle a single section":  L<6 TANGLE (388)|/"TANGLE">
+=item "Tangle a single section":  L<6 TANGLE (389)|/"TANGLE">
 
-=item "Tangle file reader":  L<8.1 SCRIPTS (901) Tangle (903)|/"Tangle">
+=item "Tangle file reader":  L<8.1 SCRIPTS (902) Tangle (904)|/"Tangle">
 
-=item "Tangle from file":  L<8.1 SCRIPTS (901) Tangle (903)|/"Tangle">
+=item "Tangle from file":  L<8.1 SCRIPTS (902) Tangle (904)|/"Tangle">
 
-=item "Tangle options processing":  L<8.1.1 SCRIPTS (901) Tangle (903) Tangle script runtime (941)|/"Tangle script runtime">
+=item "Tangle options processing":  L<8.1.1 SCRIPTS (902) Tangle (904) Tangle script runtime (942)|/"Tangle script runtime">
 
-=item "Tangle the document":  L<6 TANGLE (388)|/"TANGLE">
+=item "Tangle the document":  L<6 TANGLE (389)|/"TANGLE">
 
 =item "The section name regexp":  L<4.4 FORMAT FEATURES (55) Section names (193)|/"Section names">
 
-=item "Topologic sort for sections":  L<6.1 TANGLE (388) Preparing the sections (447)|/"Preparing the sections">
+=item "Topologic sort for sections":  L<6.1 TANGLE (389) Preparing the sections (448)|/"Preparing the sections">
 
-=item "Weave POD":  L<8.2.2 SCRIPTS (901) Weave (981) Weave script runtime (1087)|/"Weave script runtime">
+=item "Weave POD":  L<8.2.2 SCRIPTS (902) Weave (982) Weave script runtime (1088)|/"Weave script runtime">
 
-=item "Weave appends section names":  L<8.2.1 SCRIPTS (901) Weave (981) Weave literate commands (1027)|/"Weave literate commands">
+=item "Weave appends section names":  L<8.2.1 SCRIPTS (902) Weave (982) Weave literate commands (1028)|/"Weave literate commands">
 
-=item "Weave captures section names":  L<8.2.1 SCRIPTS (901) Weave (981) Weave literate commands (1027)|/"Weave literate commands">
+=item "Weave captures section names":  L<8.2.1 SCRIPTS (902) Weave (982) Weave literate commands (1028)|/"Weave literate commands">
 
-=item "Weave expands index commands":  L<8.2.1 SCRIPTS (901) Weave (981) Weave literate commands (1027)|/"Weave literate commands">
+=item "Weave expands index commands":  L<8.2.1 SCRIPTS (902) Weave (982) Weave literate commands (1028)|/"Weave literate commands">
 
-=item "Weave file reader":  L<8.2 SCRIPTS (901) Weave (981)|/"Weave">
+=item "Weave file reader":  L<8.2 SCRIPTS (902) Weave (982)|/"Weave">
 
-=item "Weave handles inline declarations":  L<8.2.1 SCRIPTS (901) Weave (981) Weave literate commands (1027)|/"Weave literate commands">
+=item "Weave handles inline declarations":  L<8.2.1 SCRIPTS (902) Weave (982) Weave literate commands (1028)|/"Weave literate commands">
 
-=item "Weave ignores ending commands":  L<8.2.1 SCRIPTS (901) Weave (981) Weave literate commands (1027)|/"Weave literate commands">
+=item "Weave ignores ending commands":  L<8.2.1 SCRIPTS (902) Weave (982) Weave literate commands (1028)|/"Weave literate commands">
 
-=item "Weave ignores other target commands":  L<8.2.1 SCRIPTS (901) Weave (981) Weave literate commands (1027)|/"Weave literate commands">
+=item "Weave ignores other target commands":  L<8.2.1 SCRIPTS (902) Weave (982) Weave literate commands (1028)|/"Weave literate commands">
 
 =item "Weave index helpers":  L<5.1 ADDITIONAL FEATURES (209) Indexing (213)|/"Indexing">
 
 =item "Weave loads the index":  L<5.1 ADDITIONAL FEATURES (209) Indexing (213)|/"Indexing">
 
-=item "Weave options processing":  L<8.2.2 SCRIPTS (901) Weave (981) Weave script runtime (1087)|/"Weave script runtime">
+=item "Weave options processing":  L<8.2.2 SCRIPTS (902) Weave (982) Weave script runtime (1088)|/"Weave script runtime">
 
 =item "Write the index file":  L<5.1 ADDITIONAL FEATURES (209) Indexing (213)|/"Indexing">
 
-=item "Write the output file":  L<6.2 TANGLE (388) Building the output file (511)|/"Building the output file">
+=item "Write the output file":  L<6.2 TANGLE (389) Building the output file (512)|/"Building the output file">
 
-=item "podtangle.pl":  L<8.1 SCRIPTS (901) Tangle (903)|/"Tangle">
+=item "podtangle.pl":  L<8.1 SCRIPTS (902) Tangle (904)|/"Tangle">
 
-=item "podweave.pl":  L<8.2 SCRIPTS (901) Weave (981)|/"Weave">
+=item "podweave.pl":  L<8.2 SCRIPTS (902) Weave (982)|/"Weave">
 
 =back
 

@@ -27,6 +27,7 @@ sub new {
 		idxloc   =>[],    # tracks the current section in the pod
 		index    =>{},    # holds all locations that define or use named sections
 		#
+		parents  =>{map {$_=>1} @{$opt{parents}//[]}}, # Anything listed here will not be imported again
 		dep      =>{},    # used during tangling to compute dependencies
 	};
 	$self->accept_targets('literate','literate:command');
@@ -115,6 +116,11 @@ sub storeIndex {
 	my ($self,$section)=@_;
 	if(!$$self{$cache}{buildidx}) { return }
 	push @{$$self{$cache}{index}{declaration}{$section}},{ idx=>[@{$$self{$cache}{idxidx}}],loc=>[@{$$self{$cache}{idxloc}}] };
+}
+
+sub importing {
+	my ($self)=@_;
+	return !!%{$$self{$cache}{parents}};
 }
 
 sub _handle_element_start {
@@ -221,7 +227,7 @@ sub tangle {
 		print $fh $oft;
 		close($fh);
 	} }
-	if($$self{$cache}{buildidx}&&(my $ifn=$self->source_filename())) {
+	if(!$self->importing()&&$$self{$cache}{buildidx}&&(my $ifn=$self->source_filename())) {
 	if(open(my $fh,'>',"$ifn.idx")) {
 		print $fh Data::Dumper->new([$$self{$cache}{index}],['*index'])->Indent(0)->Purity(0)->Dump();
 		close($fh);

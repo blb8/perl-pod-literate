@@ -313,7 +313,7 @@ Finally, the index information can be saved for use during weaving.
 
 =for literate Write the index file
 
-	if($$self{$cache}{buildidx}&&(my $ifn=$self->source_filename())) {
+	if(!$self->importing()&&$$self{$cache}{buildidx}&&(my $ifn=$self->source_filename())) {
 	if(open(my $fh,'>',"$ifn.idx")) {
 		print $fh Data::Dumper->new([$$self{$cache}{index}],['*index'])->Indent(0)->Purity(0)->Dump();
 		close($fh);
@@ -385,6 +385,28 @@ The second supported output is the cross reference of section name callers.
 	}
 
 =end literate
+
+=head2 Imports
+
+To prevent circular imports, keep track of the callers.
+
+=for literate Track import parents
+
+	parents  =>{map {$_=>1} @{$opt{parents}//[]}}, # Anything listed here will not be imported again
+
+=for literate .
+
+When the file is being processed as an import, the index file will not be saved.  The C<buildidx> option can still be set separately, however, so the index can still be populated and used in the caller.
+
+=begin literate A method to determine if this is an import
+
+	sub importing {
+		my ($self)=@_;
+		return !!%{$$self{$cache}{parents}};
+	}
+
+=end literate
+
 
 =head1 TANGLE
 
@@ -725,6 +747,7 @@ It is checked during initialization just in case:
 		#
 		#< Enable the index >#
 		#
+		#< Track import parents >#
 		dep      =>{},    # used during tangling to compute dependencies
 	};
 
@@ -746,6 +769,7 @@ Each instance of the module will have the following functionality as described b
 	#< A method to indent code                     >#
 	#< A method to update the tracked location     >#
 	#< A method to store index information         >#
+	#< A method to determine if this is an import  >#
 
 =for literate .
 

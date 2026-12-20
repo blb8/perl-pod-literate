@@ -165,9 +165,6 @@ The print statement is constructed of two components.  With C<D< leading word >S
 |;
 	#
 	my $literate=Pod::Literate->new();
-	$literate->accept_targets('literate','literate:command');
-	$literate->accept_codes('D');
-	$literate->expand_verbatim_tabs(0);
 	$literate->parse_string_document($doc);
 	#
 	my $result;
@@ -203,8 +200,6 @@ subtest 'invalid declarations'=>sub {
 	plan tests=>2;
 	my $doc=qq|=begin :literate Section\n\n  Code\n\n=end :literate\n|;
 	my $literate=Pod::Literate->new();
-	$literate->accept_targets('literate');
-	$literate->expand_verbatim_tabs(0);
 	eval { $literate->parse_string_document($doc) };
 	like($@,qr/not .*supported/,'=begin :literate');
 	#

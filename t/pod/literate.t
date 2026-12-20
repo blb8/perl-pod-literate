@@ -61,9 +61,10 @@ subtest 'indentation'=>sub {
 };
 
 subtest 'Tangling'=>sub {
-	plan tests=>2;
+	plan tests=>4;
 	my ($tfha,$tfna)=tempfile(undef,UNLINK => 1);
 	my ($tfhb,$tfnb)=tempfile(undef,UNLINK => 1);
+	my ($tfhs,$tfns)=tempfile(undef,UNLINK => 1);
 	close($tfha); close($tfhb);
 	my $doc=qq|
 =pod
@@ -163,9 +164,10 @@ The print statement is constructed of two components.  With C<D< leading word >S
 
 =cut
 |;
+	print $tfhs $doc; close($tfhs);
 	#
 	my $literate=Pod::Literate->new();
-	$literate->parse_string_document($doc);
+	$literate->parse_from_file($tfns);
 	#
 	my $result;
 	{ open(my $fh,'<',$tfna); local($/); $result=<$fh>; close($fh); }
@@ -194,6 +196,13 @@ use strict; use warnings;
 print "Second output!\n";
 print "Hello world!\n";
 |,'Generated second script');
+	#
+	#
+	my %index;
+	{ open(my $fh,'<',"$tfns.idx"); local($/); my $t=<$fh>; close($fh); eval($t) };
+	ok($index{reference}{'Fifty percent chance'}{'Inline conditional'},'Generated index:  reference');
+	is($index{declaration}{'Inline conditional'}[0]{loc}[0],'First target (6)','Generated index:  declaration');
+	unlink("$tfns.idx");
 };
 
 subtest 'invalid declarations'=>sub {

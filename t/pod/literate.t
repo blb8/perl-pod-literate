@@ -201,7 +201,7 @@ print "Hello world!\n";
 	my %index;
 	{ open(my $fh,'<',"$tfns.idx"); local($/); my $t=<$fh>; close($fh); eval($t) };
 	ok($index{reference}{'Fifty percent chance'}{'Inline conditional'},'Generated index:  reference');
-	is($index{declaration}{'Inline conditional'}[0]{loc}[0],'First target (6)','Generated index:  declaration');
+	is($index{declaration}{'Inline conditional'}[0]{loc}[0],'First target (4)','Generated index:  declaration');
 	unlink("$tfns.idx");
 };
 

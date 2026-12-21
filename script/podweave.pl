@@ -51,7 +51,7 @@ sub indexUsage {
 }
 
 sub weave {
-	my ($fn)=@_;
+	my ($fn,$nested)=@_;
 	if($seen{$fn}) { die "Circular dependency:  $fn" }
 	$seen{$fn}=1;
 	open(my $fh,'<',$fn) or die "open:  $!";
@@ -69,6 +69,12 @@ sub weave {
 			if   ($cmd eq 'names') { print indexNames($fn) }
 			elsif($cmd eq 'usage') { print indexUsage($fn) }
 		}
+		elsif(/^=for\h+literate:command\h+import\h*=\h*(.*)$/) {
+			my $ifn=$1;
+			weave($ifn,1);
+			delete($seen{$ifn});
+		}
+		elsif($nested&&/^=(?:pod|cut)/) { $ignore=1 }
 		elsif(/^=for +literate:command +target=/)  { $ignore=1 }
 		elsif(/^=for +literate +target:/)          { $ignore=1 } # deprecated
 		elsif(/^=end\h+literate/)                   { undef($title); $ignore=1 }

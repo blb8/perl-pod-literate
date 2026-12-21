@@ -212,7 +212,7 @@ This chapter describes additional functionality not directly related to section 
 
 =head2 Indexing
 
-TODO:  There is currently no mechanism to enable/disable indexing.
+At this time, line numbers are I<best effort> by have not been thoroughly checked.  Index offsets for some command paragraphs need to be reviewed.  For larger documents, drift will increase.
 
 =for literate Enable the index
 
@@ -388,6 +388,44 @@ The second supported output is the cross reference of section name callers.
 
 =head2 Imports
 
+Imports are supported via C<literate:command import=filename>.  Imports are processed in a separated instance of the Pod::Literate formatter.  Imports may be nested.
+
+A file may be imported multiple times, but an import cycle is not permitted.  At this time, if an import appends to an existing section in the parent, a warning is emitted.  This warning cannot currently be disabled in C<podtangle>.
+
+The index offset in the child is set to the current line number in the parent, plus any offset.  Off-by-two corrections are the current, best effort correction for POD command paragraphs.
+
+Both sections and indexes are merged in the parent after the import is processed.
+
+=for literate Handle import command
+
+	elsif(($mode eq 'command')&&($collected=~/^import=(.+)$/)) {
+		my $filename=$1;
+		if(!-r $filename) { print STDERR "Import unreadable for $filename\n" }
+		elsif($$self{$cache}{parents}{$filename}) {
+			my $ourname=$self->source_filename()//'stdin';
+			print STDERR "Circular import when requesting $filename from $ourname\n";
+		}
+		else {
+			$$self{$cache}{idxoff}-=2;
+			my $idxoff=$self->line_count()+$$self{$cache}{idxoff};
+			my $child=$self->new(
+				noindex=>!$$self{$cache}{buildidx},
+				idxoff=>$idxoff,
+				parents=>[grep {$_} $self->source_filename(),keys(%{$$self{$cache}{parents}})]);
+			$child->parse_from_file($filename);
+			$self->mergeIndex($$child{$cache}{index});
+			$$self{$cache}{idxoff}+=($child->line_count()//0)+($$child{$cache}{idxoff}-$idxoff);
+			#
+			# Do this as two passes to accurately detect naming conflicts
+			foreach my $k (grep {defined($$self{$cache}{section}{$_})} keys %{$$child{$cache}{section}}) {
+				print STDERR "Import $filename appends to parent section $k\n" }
+			while(my ($k,$v)=each %{$$child{$cache}{section}}) { $self->sectionAppend($k,$v) }
+		}
+		$self->clearCollection();
+	}
+
+=for literate .
+
 To prevent circular imports, keep track of the callers.
 
 =for literate Track import parents
@@ -396,7 +434,7 @@ To prevent circular imports, keep track of the callers.
 
 =for literate .
 
-When the file is being processed as an import, the index file will not be saved.  The C<buildidx> option can still be set separately, however, so the index can still be populated and used in the caller.
+When the file is being processed as an import, the index file will not be saved separately.  It's helpful to know if this is an imported document.
 
 =begin literate A method to determine if this is an import
 
@@ -407,6 +445,33 @@ When the file is being processed as an import, the index file will not be saved.
 
 =end literate
 
+When processing an import, C<weave> will omit C<pod> and C<cut> commands, which are superfluous and may break some formatters.
+
+=for literate Adjust for pod tags in imports
+
+	if($element eq 'Document') {
+		if($self->importing()) { $$self{$cache}{idxoff}-=1 }
+		return;
+	}
+
+=for literate .
+
+The C<buildidx> option can still be set separately, however, so the index can still be populated.  The caller may want to merge the imported document index entries.  Note that there is no detection of overlap here.
+
+=begin literate A method to merge indexes
+
+	sub mergeIndex {
+		my ($self,$index)=@_;
+		my $dst=$$self{$cache}{index};
+		while(my ($name,$sections)=each %{$$index{reference}//{}}) {
+		foreach my $section (keys %$sections) {
+			$$dst{reference}{$name}{$section}=1 } }
+		while(my ($k,$v)=each %{$$index{declaration}//{}}) {
+			push @{$$dst{declaration}{$k}},@$v }
+		return $self;
+	}
+
+=end literate
 
 =head1 TANGLE
 
@@ -539,11 +604,13 @@ The output filename is chosen by specifying the target filename in a C<=for> com
 
 	if(($mode eq 'command')&&($collected=~/^target=(.+)$/)) {
 		push @{$$self{$cache}{ofn}},$1;
+		$$self{$cache}{idxoff}-=2;
 		$self->clearCollection();
 	}
 	elsif(($mode eq '=for')&&($collected=~/^target:(.+)$/)) {
 		print STDERR "=for literate target: is deprecated; use =for literate:command\n";
 		push @{$$self{$cache}{ofn}},$1;
+		$$self{$cache}{idxoff}-=2;
 		$self->clearCollection();
 	}
 
@@ -600,6 +667,7 @@ A subclass of L<Pod::Simple> must implement handlers for the start and end of co
 		#< Fail for non-data paragraphs >#
 		#< Start inline declaration >#
 		#< Start head tracking >#
+		#< Adjust for pod tags in imports >#
 		if($target!~/^literate(?::command)?$/) { return }
 		#< Handle a start element >#
 	}
@@ -609,6 +677,7 @@ A subclass of L<Pod::Simple> must implement handlers for the start and end of co
 		if($element eq 'for') {
 			my ($mode,$collected)=@{$$self{$cache}}{qw/mode collector/};
 			#< Handle tangle target  >#
+			#< Handle import command >#
 			#< Handle index commands >#
 			#< Handle an end element >#
 			$$self{$cache}{mode}='';
@@ -616,6 +685,7 @@ A subclass of L<Pod::Simple> must implement handlers for the start and end of co
 		#< Handle declaration elements >#
 		#< Handle header title >#
 		elsif($element eq 'Document') {
+			if($self->importing()) { $$self{$cache}{idxoff}-=1 }
 			#< Tangle the document >#
 		}
 	}
@@ -769,6 +839,7 @@ Each instance of the module will have the following functionality as described b
 	#< A method to indent code                     >#
 	#< A method to update the tracked location     >#
 	#< A method to store index information         >#
+	#< A method to merge indexes                   >#
 	#< A method to determine if this is an import  >#
 
 =for literate .
@@ -1027,7 +1098,7 @@ Each individual file is processed linewise.
 =begin literate Weave file reader
 
 	sub weave {
-		my ($fn)=@_;
+		my ($fn,$nested)=@_;
 		if($seen{$fn}) { die "Circular dependency:  $fn" }
 		$seen{$fn}=1;
 		open(my $fh,'<',$fn) or die "open:  $!";
@@ -1038,6 +1109,8 @@ Each individual file is processed linewise.
 			elsif($ignore&&/^\s*$/) { $ignore=0 }
 			elsif($ignore)          { 1 }
 			#< Weave expands index commands >#
+			#< Weave retrieves imported files >#
+			#< Weave ignores some lines in imports >#
 			#< Weave ignores other target commands >#
 			#< Weave ignores ending commands >#
 			#< Weave captures section names >#
@@ -1106,6 +1179,26 @@ To load indexes, dispatch to the appropriate helper.
 		if   ($cmd eq 'names') { print indexNames($fn) }
 		elsif($cmd eq 'usage') { print indexUsage($fn) }
 	}
+
+=for literate .
+
+File imports are handled as a recursive call to C<weave>.  Circular dependencies can be detected, however, the import is removed after loading to permit multiple, non-circular imports.
+
+=for literate Weave retrieves imported files
+
+	elsif(/^=for\h+literate:command\h+import\h*=\h*(.*)$/) {
+		my $ifn=$1;
+		weave($ifn,1);
+		delete($seen{$ifn});
+	}
+
+=for literate .
+
+Imported files can have nested C<pod> or C<cut> commands that aren't necessary.
+
+=for literate Weave ignores some lines in imports
+
+	elsif($nested&&/^=(?:pod|cut)/) { $ignore=1 }
 
 =for literate .
 

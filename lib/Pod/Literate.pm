@@ -118,6 +118,17 @@ sub storeIndex {
 	push @{$$self{$cache}{index}{declaration}{$section}},{ idx=>[@{$$self{$cache}{idxidx}}],loc=>[@{$$self{$cache}{idxloc}}] };
 }
 
+sub mergeIndex {
+	my ($self,$index)=@_;
+	my $dst=$$self{$cache}{index};
+	while(my ($name,$sections)=each %{$$index{reference}//{}}) {
+	foreach my $section (keys %$sections) {
+		$$dst{reference}{$name}{$section}=1 } }
+	while(my ($k,$v)=each %{$$index{declaration}//{}}) {
+		push @{$$dst{declaration}{$k}},@$v }
+	return $self;
+}
+
 sub importing {
 	my ($self)=@_;
 	return !!%{$$self{$cache}{parents}};
@@ -141,6 +152,10 @@ sub _handle_element_start {
 		}
 		return;
 	}
+	if($element eq 'Document') {
+		if($self->importing()) { $$self{$cache}{idxoff}-=1 }
+		return;
+	}
 	if($target!~/^literate(?::command)?$/) { return }
 	if(my $name=$self->target()) {
 		$self->sectionAppend($name, $self->collected());
@@ -161,11 +176,38 @@ sub _handle_element_end {
 		my ($mode,$collected)=@{$$self{$cache}}{qw/mode collector/};
 		if(($mode eq 'command')&&($collected=~/^target=(.+)$/)) {
 			push @{$$self{$cache}{ofn}},$1;
+			$$self{$cache}{idxoff}-=2;
 			$self->clearCollection();
 		}
 		elsif(($mode eq '=for')&&($collected=~/^target:(.+)$/)) {
 			print STDERR "=for literate target: is deprecated; use =for literate:command\n";
 			push @{$$self{$cache}{ofn}},$1;
+			$$self{$cache}{idxoff}-=2;
+			$self->clearCollection();
+		}
+		elsif(($mode eq 'command')&&($collected=~/^import=(.+)$/)) {
+			my $filename=$1;
+			if(!-r $filename) { print STDERR "Import unreadable for $filename\n" }
+			elsif($$self{$cache}{parents}{$filename}) {
+				my $ourname=$self->source_filename()//'stdin';
+				print STDERR "Circular import when requesting $filename from $ourname\n";
+			}
+			else {
+				$$self{$cache}{idxoff}-=2;
+				my $idxoff=$self->line_count()+$$self{$cache}{idxoff};
+				my $child=$self->new(
+					noindex=>!$$self{$cache}{buildidx},
+					idxoff=>$idxoff,
+					parents=>[grep {$_} $self->source_filename(),keys(%{$$self{$cache}{parents}})]);
+				$child->parse_from_file($filename);
+				$self->mergeIndex($$child{$cache}{index});
+				$$self{$cache}{idxoff}+=($child->line_count()//0)+($$child{$cache}{idxoff}-$idxoff);
+				#
+				# Do this as two passes to accurately detect naming conflicts
+				foreach my $k (grep {defined($$self{$cache}{section}{$_})} keys %{$$child{$cache}{section}}) {
+					print STDERR "Import $filename appends to parent section $k\n" }
+				while(my ($k,$v)=each %{$$child{$cache}{section}}) { $self->sectionAppend($k,$v) }
+			}
 			$self->clearCollection();
 		}
 		elsif(($mode eq 'command')&&($collected=~/^section (names|usage)/)) { 1 }
@@ -201,6 +243,7 @@ sub _handle_element_end {
 		$self->clearCollection();
 	}
 	elsif($element eq 'Document') {
+		if($self->importing()) { $$self{$cache}{idxoff}-=1 }
 		$self->tangle();
 	}
 }
@@ -544,6 +587,18 @@ A cross reference of section names and callers may be obtained with
 
 The linking limitations of POD apply.  It's recommended that headings/items be unique to avoid linking ambiguity.
 
+Note:  Line numbers in index entries are I<currently> "best effort".  Drift may be more apparent with larger documents and with imports.
+
+=head2 Imports
+
+Basic functionality for imported POD is available as
+
+	=for literate:command import=filename
+
+Files may be imported multiple times, but import cycles are not permitted.  At this time, imports that append to existing sections emit a warning.
+
+Note:  Imports I<currently> may cause some line number inaccuracies in index entries.
+
 =head1 TODO
 
 The following are being considered.  No particular priority order here.
@@ -552,7 +607,9 @@ The following are being considered.  No particular priority order here.
 
 =item todo Support C<=for literate:command import=filename>
 
-Documents may appear in sections, and one large POD can become difficult to manage.  With a specialized weave command, it would be sensible to support imports.
+Import support is basic and not fully tested.  Please report issues and fall back to single document tangle/weave operations pending repair.
+
+Line numbers in indexes were likely a problem before, but with imports they become more apparent and need reviewed.
 
 =item done Handle multiple output filenames
 

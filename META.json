@@ -1,5 +1,5 @@
 {
-	"version" : "0.0.6",
+	"version" : "0.0.7",
 	"name"    : "Pod-Literate",
 	"author"  : ["Brian Blackmore <BBLACKM@cpan.org>"],
 	"abstract": "Literate programming in POD",

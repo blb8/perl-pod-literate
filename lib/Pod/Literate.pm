@@ -4,6 +4,8 @@ our $VERSION='0.0.7';
 use strict;
 use warnings;
 use Data::Dumper; # index dump
+use File::Basename qw/dirname/;
+use File::Path qw/make_path/;
 
 my $cache='--PODLITERATECACHE--';
 my $tagL='#<';
@@ -262,7 +264,8 @@ sub tangle {
 	foreach my $name (@todo) { $self->tangleSection($name) }
 	foreach my $ofn (@{$$self{$cache}{ofn}}) {
 	if(my $oft=$self->section($ofn)) {
-		open(my $fh,'>',$ofn) or die "open: $!";
+		make_path(dirname($ofn));
+		open(my $fh,'>',$ofn) or die "write $ofn:  $!";
 		print $fh $oft;
 		close($fh);
 	} }

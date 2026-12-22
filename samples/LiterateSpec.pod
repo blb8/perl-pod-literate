@@ -619,7 +619,8 @@ An output filename is itself a named section, so creating the output file is a s
 
 	foreach my $ofn (@{$$self{$cache}{ofn}}) {
 	if(my $oft=$self->section($ofn)) {
-		open(my $fh,'>',$ofn) or die "open: $!";
+		make_path(dirname($ofn));
+		open(my $fh,'>',$ofn) or die "write $ofn:  $!";
 		print $fh $oft;
 		close($fh);
 	} }
@@ -638,6 +639,8 @@ The C<perlpod> format is provided in a basic module, C<Pod::Literate>:
 	use strict;
 	use warnings;
 	use Data::Dumper; # index dump
+	use File::Basename qw/dirname/;
+	use File::Path qw/make_path/;
 
 	#< Name the cache          >#
 	#< The section name regexp >#

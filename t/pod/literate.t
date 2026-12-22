@@ -62,10 +62,18 @@ subtest 'indentation'=>sub {
 
 subtest 'Tangling'=>sub {
 	plan tests=>4;
-	my ($tfha,$tfna)=tempfile(undef,UNLINK => 1);
-	my ($tfhb,$tfnb)=tempfile(undef,UNLINK => 1);
-	my ($tfhs,$tfns)=tempfile(undef,UNLINK => 1);
+	my ($tfha,$tfna)=tempfile(undef,UNLINK => 1); # target A
+	my ($tfhb,$tfnb)=tempfile(undef,UNLINK => 1); # target B
+	my ($tfhs,$tfns)=tempfile(undef,UNLINK => 1); # source file
+	my ($tfht,$tfnt)=tempfile(undef,UNLINK => 1); # imported source
 	close($tfha); close($tfhb);
+	my $import=qq|
+=for literate Say something in2resting
+
+	print "Hello world!\\n";
+
+=for literate .
+|;
 	my $doc=qq|
 =pod
 
@@ -82,11 +90,7 @@ Some text.
 
 =end literate
 
-=for literate Say something in2resting
-
-	print "Hello world!\\n";
-
-=for literate .
+=for literate:command import=$tfnt
 
 =begin literate $tfna
 
@@ -164,7 +168,8 @@ The print statement is constructed of two components.  With C<D< leading word >S
 
 =cut
 |;
-	print $tfhs $doc; close($tfhs);
+	print $tfhs $doc;    close($tfhs);
+	print $tfht $import; close($tfht);
 	#
 	my $literate=Pod::Literate->new();
 	$literate->parse_from_file($tfns);

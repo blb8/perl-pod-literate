@@ -1,6 +1,6 @@
 Revision history for Pod::Literate
 
-0.0.7 - 2026-12-..
+0.0.7 - 2026-12-21
 	- Import support
 	- Tangle+Weave use Getopt and Pod::Usage
 	- Weave removes blank lines after commands

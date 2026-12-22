@@ -20,7 +20,7 @@ sub indexNames {
 	foreach my $name (sort {$a cmp $b} keys(%{$index{declaration}//{}})) {
 		my (@decls,%seen);
 		foreach my $decl (@{$index{declaration}{$name}}) {
-			my $tgt=$$decl{loc}[-1]; $tgt=~s/ \(\d+\)$//;
+			my $tgt=$$decl{loc}[-1]; $tgt=~s/ \([^()]*\d+\)$//;
 			my $short=sprintf('%s %s',join('.',@{$$decl{idx}}),join(' ',@{$$decl{loc}})); $short=~s/\//E<sol>/g;
 			my $reference=sprintf('L<%s|/"%s">',$short,$tgt);
 			if(!$seen{$reference}) { push @decls,$reference; $seen{$reference}=1 }

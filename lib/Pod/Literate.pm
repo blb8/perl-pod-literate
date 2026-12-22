@@ -1,6 +1,6 @@
 package Pod::Literate;
 use parent 'Pod::Simple';
-our $VERSION='0.0.6';
+our $VERSION='0.0.7';
 use strict;
 use warnings;
 use Data::Dumper; # index dump
@@ -22,7 +22,6 @@ sub new {
 		collector=>undef, # defined and destroyed while scanning
 		#
 		buildidx =>!($opt{noindex}//0), # set by tangle
-		idxoff   =>$opt{idxoff}//0,     # line number offset
 		idxidx   =>[],    # tracks the current heading count in the pod
 		idxloc   =>[],    # tracks the current section in the pod
 		index    =>{},    # holds all locations that define or use named sections
@@ -104,11 +103,12 @@ sub trackLocation {
 		splice(@{$$self{$cache}{idxidx}},1+$n);
 		splice(@{$$self{$cache}{idxloc}},1+$n);
 		$$self{$cache}{idxidx}[$n]++;
-		$$self{$cache}{idxloc}[$n]=($line//0)+$$self{$cache}{idxoff};
+		$$self{$cache}{idxloc}[$n]=$line//0;
 	}
 	elsif($header) {
 		$header=~s/\n$//;
-		$$self{$cache}{idxloc}[-1]=sprintf('%s (%d)',$header,$$self{$cache}{idxloc}[-1]);
+		if(my $fn=$self->importing()) { $$self{$cache}{idxloc}[-1]=sprintf('%s (%s %d)',$header,$fn,$$self{$cache}{idxloc}[-1]) }
+		else { $$self{$cache}{idxloc}[-1]=sprintf('%s (%d)',$header,$$self{$cache}{idxloc}[-1]) }
 	}
 }
 
@@ -131,7 +131,11 @@ sub mergeIndex {
 
 sub importing {
 	my ($self)=@_;
-	return !!%{$$self{$cache}{parents}};
+	if(%{$$self{$cache}{parents}}) {
+		if(my $fn=$self->source_filename()) { $fn=~s/.*[\/\\]//; return $fn }
+		return 1;
+	}
+	return;
 }
 
 sub _handle_element_start {
@@ -153,7 +157,6 @@ sub _handle_element_start {
 		return;
 	}
 	if($element eq 'Document') {
-		if($self->importing()) { $$self{$cache}{idxoff}-=1 }
 		return;
 	}
 	if($target!~/^literate(?::command)?$/) { return }
@@ -176,13 +179,11 @@ sub _handle_element_end {
 		my ($mode,$collected)=@{$$self{$cache}}{qw/mode collector/};
 		if(($mode eq 'command')&&($collected=~/^target=(.+)$/)) {
 			push @{$$self{$cache}{ofn}},$1;
-			$$self{$cache}{idxoff}-=2;
 			$self->clearCollection();
 		}
 		elsif(($mode eq '=for')&&($collected=~/^target:(.+)$/)) {
 			print STDERR "=for literate target: is deprecated; use =for literate:command\n";
 			push @{$$self{$cache}{ofn}},$1;
-			$$self{$cache}{idxoff}-=2;
 			$self->clearCollection();
 		}
 		elsif(($mode eq 'command')&&($collected=~/^import=(.+)$/)) {
@@ -193,15 +194,11 @@ sub _handle_element_end {
 				print STDERR "Circular import when requesting $filename from $ourname\n";
 			}
 			else {
-				$$self{$cache}{idxoff}-=2;
-				my $idxoff=$self->line_count()+$$self{$cache}{idxoff};
 				my $child=$self->new(
 					noindex=>!$$self{$cache}{buildidx},
-					idxoff=>$idxoff,
 					parents=>[grep {$_} $self->source_filename(),keys(%{$$self{$cache}{parents}})]);
 				$child->parse_from_file($filename);
 				$self->mergeIndex($$child{$cache}{index});
-				$$self{$cache}{idxoff}+=($child->line_count()//0)+($$child{$cache}{idxoff}-$idxoff);
 				#
 				# Do this as two passes to accurately detect naming conflicts
 				foreach my $k (grep {defined($$self{$cache}{section}{$_})} keys %{$$child{$cache}{section}}) {
@@ -243,7 +240,6 @@ sub _handle_element_end {
 		$self->clearCollection();
 	}
 	elsif($element eq 'Document') {
-		if($self->importing()) { $$self{$cache}{idxoff}-=1 }
 		$self->tangle();
 	}
 }
@@ -339,7 +335,7 @@ Pod::Literate - Literate programming through POD, for general applications or sp
 
 =head1 VERSION
 
-Version 0.0.6
+Version 0.0.7
 
 =head1 SYNOPSIS
 
@@ -587,7 +583,7 @@ A cross reference of section names and callers may be obtained with
 
 The linking limitations of POD apply.  It's recommended that headings/items be unique to avoid linking ambiguity.
 
-Note:  Line numbers in index entries are I<currently> "best effort".  Drift may be more apparent with larger documents and with imports.
+Line numbers in index entries are the location in I<the source file>, since different POD formatters will produce different line numbers in the output.
 
 =head2 Imports
 
@@ -597,7 +593,7 @@ Basic functionality for imported POD is available as
 
 Files may be imported multiple times, but import cycles are not permitted.  At this time, imports that append to existing sections emit a warning.
 
-Note:  Imports I<currently> may cause some line number inaccuracies in index entries.
+Index entries from imports are rendered as the imported filename and the location in I<the imported file>.  Note that document links may misbehave if files are imported multiple times.
 
 =head1 TODO
 
@@ -605,11 +601,9 @@ The following are being considered.  No particular priority order here.
 
 =over
 
-=item todo Support C<=for literate:command import=filename>
+=item done Support C<=for literate:command import=filename>
 
-Import support is basic and not fully tested.  Please report issues and fall back to single document tangle/weave operations pending repair.
-
-Line numbers in indexes were likely a problem before, but with imports they become more apparent and need reviewed.
+Import support is basic and not fully tested.  Please report issues and fall back to single document tangle/weave operations pending investigation and repair.
 
 =item done Handle multiple output filenames
 

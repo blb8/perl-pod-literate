@@ -8,11 +8,11 @@ Pod::Literate - Write literate programming within POD, for general applications 
 
 =head1 VERSION
 
-This specification describes
+This specification describes Pod::Literate C<D<VERSION>=0.0.7>.
 
 =for literate Literate Version
 
-	our $VERSION='0.0.6';
+	our $VERSION='#< VERSION >#';
 
 =for literate .
 
@@ -212,12 +212,11 @@ This chapter describes additional functionality not directly related to section 
 
 =head2 Indexing
 
-At this time, line numbers are I<best effort> by have not been thoroughly checked.  Index offsets for some command paragraphs need to be reviewed.  For larger documents, drift will increase.
+Line numbers in index entries represent locations I<in the source>, so no index offset occurs in an imported document, for example.
 
 =for literate Enable the index
 
 	buildidx =>!($opt{noindex}//0), # set by tangle
-	idxoff   =>$opt{idxoff}//0,     # line number offset
 	idxidx   =>[],    # tracks the current heading count in the pod
 	idxloc   =>[],    # tracks the current section in the pod
 	index    =>{},    # holds all locations that define or use named sections
@@ -265,11 +264,12 @@ The C<idxloc> array tracks the current full path in the document, and C<idxidx> 
 			splice(@{$$self{$cache}{idxidx}},1+$n);
 			splice(@{$$self{$cache}{idxloc}},1+$n);
 			$$self{$cache}{idxidx}[$n]++;
-			$$self{$cache}{idxloc}[$n]=($line//0)+$$self{$cache}{idxoff};
+			$$self{$cache}{idxloc}[$n]=$line//0;
 		}
 		elsif($header) {
 			$header=~s/\n$//;
-			$$self{$cache}{idxloc}[-1]=sprintf('%s (%d)',$header,$$self{$cache}{idxloc}[-1]);
+			if(my $fn=$self->importing()) { $$self{$cache}{idxloc}[-1]=sprintf('%s (%s %d)',$header,$fn,$$self{$cache}{idxloc}[-1]) }
+			else { $$self{$cache}{idxloc}[-1]=sprintf('%s (%d)',$header,$$self{$cache}{idxloc}[-1]) }
 		}
 	}
 
@@ -355,7 +355,7 @@ There are currently two supported output formats for index results.  The first i
 		foreach my $name (sort {$a cmp $b} keys(%{$index{declaration}//{}})) {
 			my (@decls,%seen);
 			foreach my $decl (@{$index{declaration}{$name}}) {
-				my $tgt=$$decl{loc}[-1]; $tgt=~s/ \(\d+\)$//;
+				my $tgt=$$decl{loc}[-1]; $tgt=~s/ \([^()]*\d+\)$//;
 				my $short=sprintf('%s %s',join('.',@{$$decl{idx}}),join(' ',@{$$decl{loc}})); $short=~s/\//E<sol>/g;
 				my $reference=sprintf('L<%s|/"%s">',$short,$tgt);
 				if(!$seen{$reference}) { push @decls,$reference; $seen{$reference}=1 }
@@ -406,15 +406,11 @@ Both sections and indexes are merged in the parent after the import is processed
 			print STDERR "Circular import when requesting $filename from $ourname\n";
 		}
 		else {
-			$$self{$cache}{idxoff}-=2;
-			my $idxoff=$self->line_count()+$$self{$cache}{idxoff};
 			my $child=$self->new(
 				noindex=>!$$self{$cache}{buildidx},
-				idxoff=>$idxoff,
 				parents=>[grep {$_} $self->source_filename(),keys(%{$$self{$cache}{parents}})]);
 			$child->parse_from_file($filename);
 			$self->mergeIndex($$child{$cache}{index});
-			$$self{$cache}{idxoff}+=($child->line_count()//0)+($$child{$cache}{idxoff}-$idxoff);
 			#
 			# Do this as two passes to accurately detect naming conflicts
 			foreach my $k (grep {defined($$self{$cache}{section}{$_})} keys %{$$child{$cache}{section}}) {
@@ -440,17 +436,20 @@ When the file is being processed as an import, the index file will not be saved 
 
 	sub importing {
 		my ($self)=@_;
-		return !!%{$$self{$cache}{parents}};
+		if(%{$$self{$cache}{parents}}) {
+			if(my $fn=$self->source_filename()) { $fn=~s/.*[\/\\]//; return $fn }
+			return 1;
+		}
+		return;
 	}
 
 =end literate
 
-When processing an import, C<weave> will omit C<pod> and C<cut> commands, which are superfluous and may break some formatters.
+When processing an import, C<weave> should not omit C<pod> and C<cut> commands, which are superfluous and may break some formatters.
 
 =for literate Adjust for pod tags in imports
 
 	if($element eq 'Document') {
-		if($self->importing()) { $$self{$cache}{idxoff}-=1 }
 		return;
 	}
 
@@ -604,13 +603,11 @@ The output filename is chosen by specifying the target filename in a C<=for> com
 
 	if(($mode eq 'command')&&($collected=~/^target=(.+)$/)) {
 		push @{$$self{$cache}{ofn}},$1;
-		$$self{$cache}{idxoff}-=2;
 		$self->clearCollection();
 	}
 	elsif(($mode eq '=for')&&($collected=~/^target:(.+)$/)) {
 		print STDERR "=for literate target: is deprecated; use =for literate:command\n";
 		push @{$$self{$cache}{ofn}},$1;
-		$$self{$cache}{idxoff}-=2;
 		$self->clearCollection();
 	}
 
@@ -685,7 +682,6 @@ A subclass of L<Pod::Simple> must implement handlers for the start and end of co
 		#< Handle declaration elements >#
 		#< Handle header title >#
 		elsif($element eq 'Document') {
-			if($self->importing()) { $$self{$cache}{idxoff}-=1 }
 			#< Tangle the document >#
 		}
 	}

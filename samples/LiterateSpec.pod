@@ -321,7 +321,49 @@ Finally, the index information can be saved for use during weaving.
 
 =for literate .
 
-During a weave operation, if the index is requested via C<literate:command section names> or C<literate:command section usage>, the stored index file must be reloaded to be used.  This is currently a two-part process, which permits C<weave> to remain a lightweight command and avoid full reprocessing of the POD document using the full parser of the C<tangle> operation.  The index is cached so it is only loaded once.
+During a weave operation, if the index is requested via C<literate:command section names> or C<literate:command section usage>, the stored index file must be reloaded to be used.  This is currently a two-part process, which permits C<weave> to remain a lightweight command and avoid full reprocessing of the POD document using the full parser of the C<tangle> operation.
+
+Given an index structure, the list of declarations can be built as a POD itemized list.
+
+=begin literate A method to build index name lists
+
+	sub indexDeclarationList {
+		my (%index)=@_;
+		my @res;
+		foreach my $name (sort {$a cmp $b} keys(%{$index{declaration}//{}})) {
+			my (@decls,%seen);
+			foreach my $decl (@{$index{declaration}{$name}}) {
+				my $tgt=$$decl{loc}[-1]; $tgt=~s/ \([^()]*\d+\)$//;
+				my $short=sprintf('%s %s',join('.',@{$$decl{idx}}),join(' ',@{$$decl{loc}})); $short=~s/\//E<sol>/g;
+				my $reference=sprintf('L<%s|/"%s">',$short,$tgt);
+				if(!$seen{$reference}) { push @decls,$reference; $seen{$reference}=1 }
+			}
+			push @res,sprintf('=item "%s":  %s',$name,join('; ',@decls));
+		}
+		if(!@res) { return '' }
+		return sprintf("\n=over\n\n%s\n\n=back\n\n",join("\n\n",@res));
+	}
+
+=end literate
+
+The list of callers can likewise be built.
+
+=begin literate A method to build index usage lists
+
+	sub indexUsageList {
+		my (%index)=@_;
+		my @res;
+		foreach my $name (sort {$a cmp $b} keys(%{$index{reference}//{}})) {
+			my @callers=sort {$a cmp $b} keys(%{$index{reference}{$name}});
+			push @res,sprintf('=item "%s":  %s',$name,join('; ',@callers));
+		}
+		if(!@res) { return '' }
+		return sprintf("\n=over\n\n%s\n\n=back\n\n",join("\n\n",@res));
+	}
+
+=end literate
+
+Within C<podweave.pl>, the index is cached so it is only loaded once.
 
 =begin literate +Weave index helpers
 
@@ -350,20 +392,8 @@ There are currently two supported output formats for index results.  The first i
 
 	sub indexNames {
 		my ($ifn)=@_;
-		my @res;
 		#< Weave loads the index >#
-		foreach my $name (sort {$a cmp $b} keys(%{$index{declaration}//{}})) {
-			my (@decls,%seen);
-			foreach my $decl (@{$index{declaration}{$name}}) {
-				my $tgt=$$decl{loc}[-1]; $tgt=~s/ \([^()]*\d+\)$//;
-				my $short=sprintf('%s %s',join('.',@{$$decl{idx}}),join(' ',@{$$decl{loc}})); $short=~s/\//E<sol>/g;
-				my $reference=sprintf('L<%s|/"%s">',$short,$tgt);
-				if(!$seen{$reference}) { push @decls,$reference; $seen{$reference}=1 }
-			}
-			push @res,sprintf('=item "%s":  %s',$name,join('; ',@decls));
-		}
-		if(!@res) { return '' }
-		return sprintf("\n=over\n\n%s\n\n=back\n\n",join("\n\n",@res));
+		return Pod::Literate::indexDeclarationList(%index);
 	}
 
 =end literate
@@ -374,14 +404,8 @@ The second supported output is the cross reference of section name callers.
 
 	sub indexUsage {
 		my ($ifn)=@_;
-		my @res;
 		#< Weave loads the index >#
-		foreach my $name (sort {$a cmp $b} keys(%{$index{reference}//{}})) {
-			my @callers=sort {$a cmp $b} keys(%{$index{reference}{$name}});
-			push @res,sprintf('=item "%s":  %s',$name,join('; ',@callers));
-		}
-		if(!@res) { return '' }
-		return sprintf("\n=over\n\n%s\n\n=back\n\n",join("\n\n",@res));
+		return Pod::Literate::indexUsageList(%index);
 	}
 
 =end literate
@@ -838,6 +862,8 @@ Each instance of the module will have the following functionality as described b
 	#< A method to indent code                     >#
 	#< A method to update the tracked location     >#
 	#< A method to store index information         >#
+	#< A method to build index name lists          >#
+	#< A method to build index usage lists         >#
 	#< A method to merge indexes                   >#
 	#< A method to determine if this is an import  >#
 
@@ -1082,6 +1108,7 @@ A more complex C<weave> command may be provided in the future.  At this time, ho
 =begin literate podweave.pl
 
 	#< Perl script header >#
+	use Pod::Literate;
 	my ($title,%seen);
 	#< Weave index helpers >#
 	#< Weave file reader >#

@@ -61,7 +61,7 @@ subtest 'indentation'=>sub {
 };
 
 subtest 'Tangling'=>sub {
-	plan tests=>4;
+	plan tests=>9;
 	my ($tfha,$tfna)=tempfile(undef,UNLINK => 1); # target A
 	my ($tfhb,$tfnb)=tempfile(undef,UNLINK => 1); # target B
 	my ($tfhs,$tfns)=tempfile(undef,UNLINK => 1); # source file
@@ -208,6 +208,13 @@ print "Hello world!\n";
 	ok($index{reference}{'Fifty percent chance'}{'Inline conditional'},'Generated index:  reference');
 	is($index{declaration}{'Inline conditional'}[0]{loc}[0],'First target (6)','Generated index:  declaration');
 	unlink("$tfns.idx");
+	my $indexNameList=Pod::Literate::indexDeclarationList(%index);
+	my $indexCallList=Pod::Literate::indexUsageList(%index);
+	like($indexNameList,qr/^=item\h*"Fifty percent chance".*L<.*First target.*>/m,'Index weave, name, head1');
+	like($indexNameList,qr/^=item\h*"Test Blank Lines begin".*L<.*Testing blank line behavior.*>/m,'Index weave, name, head2');
+	like($indexNameList,qr/^=item\h*"Say something in2resting".*L<.*>/m,'Index weave, name, import, no header');
+	like($indexCallList,qr/^=item\h*"Inline conditional".*tmp/m,'Index weave, usage, file');
+	like($indexCallList,qr/^=item\h*"Fifty percent chance".*Inline conditional/m,'Index weave, usage, nested');
 };
 
 subtest 'invalid declarations'=>sub {

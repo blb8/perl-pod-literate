@@ -120,6 +120,34 @@ sub storeIndex {
 	push @{$$self{$cache}{index}{declaration}{$section}},{ idx=>[@{$$self{$cache}{idxidx}}],loc=>[@{$$self{$cache}{idxloc}}] };
 }
 
+sub indexDeclarationList {
+	my (%index)=@_;
+	my @res;
+	foreach my $name (sort {$a cmp $b} keys(%{$index{declaration}//{}})) {
+		my (@decls,%seen);
+		foreach my $decl (@{$index{declaration}{$name}}) {
+			my $tgt=$$decl{loc}[-1]; $tgt=~s/ \([^()]*\d+\)$//;
+			my $short=sprintf('%s %s',join('.',@{$$decl{idx}}),join(' ',@{$$decl{loc}})); $short=~s/\//E<sol>/g;
+			my $reference=sprintf('L<%s|/"%s">',$short,$tgt);
+			if(!$seen{$reference}) { push @decls,$reference; $seen{$reference}=1 }
+		}
+		push @res,sprintf('=item "%s":  %s',$name,join('; ',@decls));
+	}
+	if(!@res) { return '' }
+	return sprintf("\n=over\n\n%s\n\n=back\n\n",join("\n\n",@res));
+}
+
+sub indexUsageList {
+	my (%index)=@_;
+	my @res;
+	foreach my $name (sort {$a cmp $b} keys(%{$index{reference}//{}})) {
+		my @callers=sort {$a cmp $b} keys(%{$index{reference}{$name}});
+		push @res,sprintf('=item "%s":  %s',$name,join('; ',@callers));
+	}
+	if(!@res) { return '' }
+	return sprintf("\n=over\n\n%s\n\n=back\n\n",join("\n\n",@res));
+}
+
 sub mergeIndex {
 	my ($self,$index)=@_;
 	my $dst=$$self{$cache}{index};

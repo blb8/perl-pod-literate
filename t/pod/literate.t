@@ -212,7 +212,7 @@ print "Hello world!\n";
 	my $indexCallList=Pod::Literate::indexUsageList(%index);
 	like($indexNameList,qr/^=item\h*"Fifty percent chance".*L<.*First target.*>/m,'Index weave, name, head1');
 	like($indexNameList,qr/^=item\h*"Test Blank Lines begin".*L<.*Testing blank line behavior.*>/m,'Index weave, name, head2');
-	like($indexNameList,qr/^=item\h*"Say something in2resting".*L<.*>/m,'Index weave, name, import, no header');
+	like($indexNameList,qr/^=item\h*"Say something in2resting".*no heading/m,'Index weave, name, import, no header');
 	like($indexCallList,qr/^=item\h*"Inline conditional".*tmp/m,'Index weave, usage, file');
 	like($indexCallList,qr/^=item\h*"Fifty percent chance".*Inline conditional/m,'Index weave, usage, nested');
 };

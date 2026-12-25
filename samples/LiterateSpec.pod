@@ -314,10 +314,13 @@ Finally, the index information can be saved for use during weaving.
 =for literate Write the index file
 
 	if(!$self->importing()&&$$self{$cache}{buildidx}&&(my $ifn=$self->source_filename())) {
-	if(open(my $fh,'>',"$ifn.idx")) {
-		print $fh Data::Dumper->new([$$self{$cache}{index}],['*index'])->Indent(0)->Purity(0)->Dump();
-		close($fh);
-	} }
+		if($$self{$cache}{buildTargets}) {
+			open(my $fh,'>',"$ifn.idx") or die "write $ifn.idx:  $!";
+			print $fh Data::Dumper->new([$$self{$cache}{index}],['*index'])->Indent(0)->Purity(0)->Dump();
+			close($fh);
+		}
+		elsif($$self{$cache}{listTargets}) { print "$ifn.idx\n" }
+	}
 
 =for literate .
 
@@ -499,6 +502,21 @@ The C<buildidx> option can still be set separately, however, so the index can st
 
 =end literate
 
+=head2 Build behaviors
+
+During tangle operations, permit adjusting some behaviors based on configuration flags/settings.
+
+=head3 Target information
+
+It can be helpful to identify or operate on all targets encountered during tangling.
+
+=for literate Build behaviors
+
+	listTargets => $opt{listtargets},
+	buildTargets=>!$opt{listtargets},
+
+=for literate .
+
 =head1 TANGLE
 
 The I<tangle> operation first validates the sections, then builds them in topological order, the saves the sections to the output file.
@@ -646,10 +664,13 @@ An output filename is itself a named section, so creating the output file is a s
 
 	foreach my $ofn (@{$$self{$cache}{ofn}}) {
 	if(my $oft=$self->section($ofn)) {
-		make_path(dirname($ofn));
-		open(my $fh,'>',$ofn) or die "write $ofn:  $!";
-		print $fh $oft;
-		close($fh);
+		if($$self{$cache}{buildTargets}) {
+			make_path(dirname($ofn));
+			open(my $fh,'>',$ofn) or die "write $ofn:  $!";
+			print $fh $oft;
+			close($fh);
+		}
+		elsif($$self{$cache}{listTargets}) { print "$ofn\n" }
 	} }
 
 =for literate .
@@ -844,6 +865,7 @@ It is checked during initialization just in case:
 		#< Enable the index >#
 		#
 		#< Track import parents >#
+		#< Build behaviors >#
 		dep      =>{},    # used during tangling to compute dependencies
 	};
 
@@ -1057,7 +1079,7 @@ As L<Pod::Literate> extends L<Pod::Simple>, it is straightforward to declare acc
 
 =for literate Tangle from file
 
-	my $parser=Pod::Literate->new(noindex=>!$opt{indexing});
+	my $parser=Pod::Literate->new(noindex=>!$opt{indexing},listtargets=>$opt{listtargets});
 	$parser->parse_from_file($fn);
 
 =for literate .
@@ -1076,10 +1098,11 @@ Tangle provides basic functionality for one or more files
 
 	=head1 SYNOPSIS
 
-	  podtangle.pl [--help] [--no-index] <file...>
+	  podtangle.pl [--help] [--no-index] [--targets] <file...>
 
 	  options:
-	    --index:  generate the index file (default true)
+	    --index:    generate the index file (default true)
+	    --targets:  list the files that would be generated
 
 	=cut
 
@@ -1092,11 +1115,13 @@ Tangle uses L<Getopt::Long> to process options and one or more filename inputs.
 	my %opt=(
 		#< Perl script common options >#
 		'indexing'=>1,
+		'listtargets'=>0, # just list the targets
 	);
 	#< Perl scripts load filenames >#
 	GetOptions(
 		#< Perl script common getopt >#
-		'index!'=>\$opt{indexing},
+		'index!' =>\$opt{indexing},
+		'targets'=>\$opt{listtargets},
 	);
 	#< Perl scripts provide help >#
 

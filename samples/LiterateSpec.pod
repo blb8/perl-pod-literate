@@ -346,7 +346,7 @@ Given an index structure, the list of declarations can be built as a POD itemize
 			}
 			push @res,sprintf('=item "%s":  %s',$name,join('; ',@decls));
 		}
-		if(!@res) { return '' }
+		if(!@res) { return "\n(No entries)\n\n" }
 		return sprintf("\n=over\n\n%s\n\n=back\n\n",join("\n\n",@res));
 	}
 
@@ -363,7 +363,7 @@ The list of callers can likewise be built.
 			my @callers=sort {$a cmp $b} keys(%{$index{reference}{$name}});
 			push @res,sprintf('=item "%s":  %s',$name,join('; ',@callers));
 		}
-		if(!@res) { return '' }
+		if(!@res) { return "\n(No entries)\n\n" }
 		return sprintf("\n=over\n\n%s\n\n=back\n\n",join("\n\n",@res));
 	}
 

@@ -138,7 +138,7 @@ sub indexDeclarationList {
 		}
 		push @res,sprintf('=item "%s":  %s',$name,join('; ',@decls));
 	}
-	if(!@res) { return '' }
+	if(!@res) { return "\n(No entries)\n\n" }
 	return sprintf("\n=over\n\n%s\n\n=back\n\n",join("\n\n",@res));
 }
 
@@ -149,7 +149,7 @@ sub indexUsageList {
 		my @callers=sort {$a cmp $b} keys(%{$index{reference}{$name}});
 		push @res,sprintf('=item "%s":  %s',$name,join('; ',@callers));
 	}
-	if(!@res) { return '' }
+	if(!@res) { return "\n(No entries)\n\n" }
 	return sprintf("\n=over\n\n%s\n\n=back\n\n",join("\n\n",@res));
 }
 

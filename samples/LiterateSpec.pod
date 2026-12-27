@@ -426,10 +426,12 @@ The index offset in the child is set to the current line number in the parent, p
 
 Both sections and indexes are merged in the parent after the import is processed.
 
+Note that code in this section also provides C<include> functionality, which lives here due primarily to reduce code duplication.
+
 =for literate Handle import command
 
-	elsif(($mode eq 'command')&&($collected=~/^import=(.+)$/)) {
-		my $filename=$1;
+	elsif(($mode eq 'command')&&($collected=~/^(import|include)=(.+)$/)) {
+		my ($type,$filename)=($1,$2);
 		if(!-r $filename) { print STDERR "Import unreadable for $filename\n" }
 		elsif($$self{$cache}{parents}{$filename}) {
 			my $ourname=$self->source_filename()//'stdin';
@@ -437,9 +439,10 @@ Both sections and indexes are merged in the parent after the import is processed
 		}
 		else {
 			my $child=$self->new(
-				noindex=>!$$self{$cache}{buildidx},
-				listtargets=>$$self{$cache}{listTargets},
-				parents=>[grep {$_} $self->source_filename(),keys(%{$$self{$cache}{parents}})]);
+				noindex       =>!$$self{$cache}{buildidx},
+				listtargets   =>$$self{$cache}{listTargets},
+				nobuildtargets=>($type eq 'include'),
+				parents       =>[grep {$_} $self->source_filename(),keys(%{$$self{$cache}{parents}})]);
 			$child->parse_from_file($filename);
 			$self->mergeIndex($$child{$cache}{index});
 			#
@@ -503,6 +506,12 @@ The C<buildidx> option can still be set separately, however, so the index can st
 
 =end literate
 
+=head2 Includes
+
+Included files are handled exactly like imports, but they do not create output files during a tangle operation, and the POD contents are not imported inside weave-generated documentation.
+
+The key mechanism to handle the command during tangling is in L</Imports>, above.
+
 =head2 Build behaviors
 
 During tangle operations, permit adjusting some behaviors based on configuration flags/settings.
@@ -514,7 +523,7 @@ It can be helpful to identify or operate on all targets encountered during tangl
 =for literate Build behaviors
 
 	listTargets => $opt{listtargets},
-	buildTargets=>!$opt{listtargets},
+	buildTargets=>!$opt{nobuildtargets}&&!$opt{listtargets},
 
 =for literate .
 
@@ -1164,6 +1173,7 @@ Each individual file is processed linewise.
 			elsif($ignore&&/^\s*$/) { $ignore=0 }
 			elsif($ignore)          { 1 }
 			#< Weave expands index commands >#
+			#< Weave ignores included files >#
 			#< Weave retrieves imported files >#
 			#< Weave ignores some lines in imports >#
 			#< Weave ignores other target commands >#
@@ -1254,6 +1264,14 @@ Imported files can have nested C<pod> or C<cut> commands that aren't necessary.
 =for literate Weave ignores some lines in imports
 
 	elsif($nested&&/^=(?:pod|cut)/) { $ignore=1 }
+
+=for literate .
+
+File includes are not part of the generated POD and are skipped.
+
+=for literate Weave ignores included files
+
+	elsif(/^=for\h+literate:command\h+include\h*=/) { $ignore=1 }
 
 =for literate .
 

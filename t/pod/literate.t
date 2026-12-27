@@ -66,6 +66,7 @@ subtest 'Tangling'=>sub {
 	my ($tfhb,$tfnb)=tempfile(undef,UNLINK => 1); # target B
 	my ($tfhs,$tfns)=tempfile(undef,UNLINK => 1); # source file
 	my ($tfht,$tfnt)=tempfile(undef,UNLINK => 1); # imported source
+	my ($tfhu,$tfnu)=tempfile(undef,UNLINK => 1); # included source
 	close($tfha); close($tfhb);
 	my $import=qq|
 =for literate Say something in2resting
@@ -73,6 +74,11 @@ subtest 'Tangling'=>sub {
 	print "Hello world!\\n";
 
 =for literate .
+|;
+	my $include=qq|
+=head1 Some Constants
+
+It is obvious that C<D<FIFTY PERCENT>=0.5> is one half.
 |;
 	my $doc=qq|
 =pod
@@ -113,11 +119,13 @@ The conditional will check inline behavior.
 
 =for literate .
 
-This will be true fifty percent of the time.
+This will be true fifty percent of the time.  (See Constants include file).
+
+=for literate:command include=$tfnu
 
 =for literate Fifty percent chance
 
-	rand()>0.5
+	rand()>#< FIFTY PERCENT >#
 
 =for literate .
 
@@ -168,8 +176,9 @@ The print statement is constructed of two components.  With C<D< leading word >S
 
 =cut
 |;
-	print $tfhs $doc;    close($tfhs);
-	print $tfht $import; close($tfht);
+	print $tfhs $doc;     close($tfhs);
+	print $tfht $import;  close($tfht);
+	print $tfhu $include; close($tfhu);
 	#
 	my $literate=Pod::Literate->new();
 	$literate->parse_from_file($tfns);

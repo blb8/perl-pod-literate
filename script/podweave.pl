@@ -52,6 +52,7 @@ sub weave {
 			if   ($cmd eq 'names') { print indexNames($fn) }
 			elsif($cmd eq 'usage') { print indexUsage($fn) }
 		}
+		elsif(/^=for\h+literate:command\h+include\h*=/) { $ignore=1 }
 		elsif(/^=for\h+literate:command\h+import\h*=\h*(.*)$/) {
 			my $ifn=$1;
 			weave($ifn,1);

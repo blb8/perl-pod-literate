@@ -231,6 +231,7 @@ sub _handle_element_end {
 			else {
 				my $child=$self->new(
 					noindex=>!$$self{$cache}{buildidx},
+					listtargets=>$$self{$cache}{listTargets},
 					parents=>[grep {$_} $self->source_filename(),keys(%{$$self{$cache}{parents}})]);
 				$child->parse_from_file($filename);
 				$self->mergeIndex($$child{$cache}{index});

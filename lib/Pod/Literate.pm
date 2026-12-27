@@ -1,6 +1,6 @@
 package Pod::Literate;
 use parent 'Pod::Simple';
-our $VERSION='0.0.7';
+our $VERSION='0.0.8';
 use strict;
 use warnings;
 use Data::Dumper; # index dump
@@ -379,7 +379,7 @@ Pod::Literate - Literate programming through POD, for general applications or sp
 
 =head1 VERSION
 
-Version 0.0.7
+Version 0.0.8
 
 =head1 SYNOPSIS
 

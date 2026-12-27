@@ -1,6 +1,6 @@
 Revision history for Pod::Literate
 
-0.0.8 - 2026-12-..
+0.0.8 - 2026-12-27
 	- podtangle.pl --targets
 	- Include support
 	- Index improvements

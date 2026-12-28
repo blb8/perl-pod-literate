@@ -6,7 +6,7 @@ Pod::Literate - Write literate programming within POD, for general applications 
 
 =head1 VERSION
 
-This specification describes Pod::Literate C<E<lt> VERSION E<gt>=0.0.8>.
+This specification describes Pod::Literate C<E<lt> VERSION E<gt>=0.0.9>.
 
 	< Literate Version >=
 	our $VERSION='#< VERSION >#';
